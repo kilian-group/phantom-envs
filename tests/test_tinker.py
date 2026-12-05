@@ -173,8 +173,10 @@ def test_eval_rows_and_totals(tokenizer, data_dir, rootfs):
     builder = group(data_dir, rootfs, group_size=1)
     trajectory = asyncio.run(do_group_rollout(builder, ScriptedPolicy(tokenizer, turns))).trajectories_G[0]
     row = tinker_eval.tinker_row(TASK, trajectory, tokenizer)
-    assert (row["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "completed")
-    assert (row["num_turns"], row["num_commands"], row["answered"]) == (2, 1, 1.0)
+    extras = row["env_extras"]
+    assert (extras["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "completed")
+    assert (extras["num_turns"], extras["num_commands"], extras["search_queries"]) == (2, 1, [])
+    assert (extras["metadata"]["id"], extras["extra_info"]["question"]) == (TASK.id, TASK.question)
     assert TASK.question in row["input_prompt"] and row["output_response"].endswith("Done.<|im_end|>")
     # Nothing came from a prefix cache: both prompts and both turns are counted in full
     prompts = sum(t.ob.length for t in trajectory.transitions)

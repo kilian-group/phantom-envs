@@ -22,6 +22,7 @@ Gotchas:
   leaves the harness waiting; `HarnessMessageEnv.close` stops it.
 """
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -39,7 +40,7 @@ from tinker_cookbook.third_party.openai_compat import (
 from phantom_envs._types import Task
 from phantom_envs.terminal.agent import AgentSetup
 from phantom_envs.terminal.bridge import BridgedEpisode
-from phantom_envs.terminal.harness import SCORED_STOP_REASONS
+from phantom_envs.terminal.harness import SCORED_STOP_REASONS, search_queries
 from phantom_envs.terminal.task import BASH, has_answer, verify
 
 # Roles whose messages are instructions rather than turns of the conversation
@@ -239,7 +240,14 @@ class HarnessMessageEnv(MessageEnv):
             episode_done=True,
             next_messages=self.history,
             metrics=metrics,
-            logs={"answer": answer or "", "harness_error": run.error or ""},
+            # A log value is text, so the queries go in as JSON (scripts/tinker/eval.py reads them back)
+            logs={
+                "answer": answer or "",
+                "harness_error": run.error or "",
+                "search_queries": json.dumps(
+                    search_queries(tinker_messages_to_openai(self.history)["messages"])
+                ),
+            },
         )
 
     async def close(self) -> None:

@@ -24,13 +24,15 @@ To add a harness, subclass `Harness` and put its program in the sandbox image.
 """
 
 import asyncio
+import json
 import shlex
 import shutil
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from phantom_envs.terminal import relay
@@ -57,6 +59,32 @@ def mcp_tool_name(server: str, tool: str) -> str:
 def is_mcp_tool(name: str) -> bool:
     """Whether a tool name is an MCP server's tool, as `mcp_tool_name` names them."""
     return name.startswith(MCP_TOOL_PREFIX)
+
+
+def search_queries(messages: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Return the query of each call to an MCP server's tool (the search tool), in order.
+
+    Args:
+        messages: The conversation as OpenAI chat messages, with the assistant's tool_calls.
+
+    Returns:
+        One query per search call; an empty string for a call whose arguments don't parse, so the list
+        is as long as the episode's count of searches.
+    """
+    queries = []
+    for message in messages:
+        for call in message.get("tool_calls") or []:
+            function = call.get("function") or {}
+            if not is_mcp_tool(function.get("name", "")):
+                continue
+            arguments = function.get("arguments") or {}
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except ValueError:
+                    arguments = {}
+            queries.append(str(arguments.get("query", "")).strip() if isinstance(arguments, dict) else "")
+    return queries
 
 
 @dataclass

@@ -51,7 +51,7 @@ from phantom_envs.tasks import load_tasks
 from phantom_envs.terminal.agent import AgentSetup
 from phantom_envs.terminal.bridge import BridgedEpisode
 from phantom_envs.terminal.evals import EpisodeDump, aggregate, episode_row
-from phantom_envs.terminal.harness import SCORED_STOP_REASONS, is_mcp_tool
+from phantom_envs.terminal.harness import SCORED_STOP_REASONS, search_queries
 from phantom_envs.terminal.task import TOOLSETS, verify
 
 # Statuses worth retrying: rate limits, timeouts and server errors
@@ -198,9 +198,8 @@ async def run_episode(
     scores = verify(answer, task.answers, task.data_source) if scored else dict.fromkeys(METRICS, 0.0)
     turns = [m for m in messages if m["role"] == "assistant"]
     calls = [call["function"]["name"] for m in turns for call in m.get("tool_calls") or []]
-    row = episode_row(task, answer, scores, stop_reason, len(turns), len(calls))
-    searches = sum(is_mcp_tool(name) for name in calls)
-    return row | {"num_searches": searches, "usage": usage, "messages": messages}
+    row = episode_row(task, answer, scores, stop_reason, len(turns), len(calls), search_queries(messages))
+    return row | {"usage": usage, "messages": messages}
 
 
 async def main(args: argparse.Namespace) -> None:

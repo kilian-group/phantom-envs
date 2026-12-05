@@ -59,10 +59,13 @@ def test_episode_counts_turns_and_commands():
 
 def test_episode_counts_searches_apart_from_other_commands():
     sample = captured()
-    search_call = {"type": "function", "function": {"name": "mcp__retriever__search", "arguments": "{}"}}
+    search_call = {
+        "type": "function",
+        "function": {"name": "mcp__retriever__search", "arguments": '{"query": "Ann Lee mother"}'},
+    }
     sample.messages[1]["tool_calls"] = [BASH_CALL, search_call]
     episode = Episode(stop_reason="stop", sample=sample)
-    assert (episode.commands, episode.searches) == (2, 1)
+    assert (episode.commands, episode.searches, episode.queries) == (2, 1, ["Ann Lee mother"])
 
 
 class TestGeneratorOutput:
