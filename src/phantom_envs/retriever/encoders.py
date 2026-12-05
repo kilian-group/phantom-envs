@@ -50,6 +50,20 @@ ENCODERS: dict[str, EncoderPreset] = {
             "tokenizer_kwargs": {"padding_side": "left"},
         },
     ),
+    # BrowseComp-Plus's retriever: the benchmark publishes its document embeddings, which
+    # scripts/benchmarks/browsecomp_plus/import_index.py turns into this encoder's index
+    "qwen3-8b": EncoderPreset(
+        model="Qwen/Qwen3-Embedding-8B",
+        query_kwargs={"prompt_name": "query"},
+        load_kwargs={
+            "model_kwargs": {
+                "dtype": "bfloat16",
+                "attn_implementation": "flash_attention_2",
+                "device_map": "cuda:0",  # Load only on the first GPU
+            },
+            "tokenizer_kwargs": {"padding_side": "left"},
+        },
+    ),
 }
 
 

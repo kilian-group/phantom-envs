@@ -8,10 +8,12 @@ decrypts the questions, and writes ``tasks/validation.jsonl`` + ``corpus.jsonl``
 The corpus is the official, fixed universe of 100,195 full web pages (no chunking).
 Following the official protocol, the index embeds each full page (first 4096 tokens)
 and the retrieval server truncates each hit to its first 512 tokens at serve time
-(``retriever.snippet_max_tokens=512`` in ``scripts/skyrl/launch_skyrl.sh``).
+(``retriever.snippet_max_tokens=512`` in ``eval.sh`` beside this script). The benchmark's own
+Qwen3-Embedding-8B index is imported with ``import_index.py``.
 
 Usage:
-    uv run python scripts/benchmarks/browsecomp_plus.py --data_dir data/browsecomp-plus-c512
+    uv run python scripts/benchmarks/browsecomp_plus/prepare.py --data_dir data/browsecomp-plus
+    uv run python scripts/skyrl/prepare_data.py --data_dir data/browsecomp-plus --env terminal
 
 Output (written into --data_dir):
     tasks/validation.jsonl  — the 830 questions (eval-only, no train split)

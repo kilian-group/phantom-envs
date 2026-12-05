@@ -12,8 +12,8 @@
 #                 configs/envs/shellsim.yaml right after base.yaml. Its sandbox is ShellSim, or bubblewrap
 #                 with environment.skyrl_gym.phantom_terminal.sandbox=bwrap (needs SANDBOX_ROOTFS)
 #   --search=<r>  with terminal: give the agent a search tool instead of the corpus as files, answered
-#                 by retriever <r> (bm25, e5 or qwen3-4b) through an MCP server. The agent is then pi in
-#                 bubblewrap (needs SANDBOX_ROOTFS), with bash and the search tool.
+#                 by retriever <r> (bm25, e5, qwen3-4b or qwen3-8b) through an MCP server. The agent is
+#                 then pi in bubblewrap (needs SANDBOX_ROOTFS), with bash and the search tool.
 #   retriever.*   retriever settings, e.g. retriever.faiss_gpu=true for Search-R1
 #   overrides     SkyRL settings in dot notation, and --out_dir / --run_dir / --name
 #

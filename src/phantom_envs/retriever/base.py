@@ -7,8 +7,8 @@ search through them.
 Backends:
 
 - bm25 (bm25.py): keyword search, with no model and no GPU.
-- e5 and qwen3-4b (dense.py): a dense encoder with a flat FAISS index; the names are the presets
-  of encoders.py.
+- e5, qwen3-4b and qwen3-8b (dense.py): a dense encoder with a flat FAISS index; the names are the
+  presets of encoders.py.
 
 Usage:
 
