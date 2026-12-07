@@ -38,6 +38,14 @@ class TestToolSets:
 
     def test_without_bash_the_answer_is_written_with_the_write_tool(self):
         assert "write tool" in build_instruction("Who?", "search")
+
+    def test_the_turn_budget_is_stated_before_the_question_when_asked(self):
+        assert "budget" not in build_instruction("Who?", "bash+search")
+        instruction = build_instruction("Who?", "bash+search", announce_turn_budget=True, max_turns=20)
+        assert "a budget of 20 turns" in instruction
+        assert instruction.index("budget") < instruction.index("Question: Who?")
+        with pytest.raises(ValueError):
+            build_instruction("Who?", announce_turn_budget=True)
         assert "write tool" not in build_instruction("Who?", "bash+search")
 
 

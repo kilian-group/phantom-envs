@@ -62,23 +62,45 @@ SEARCH_INSTRUCTIONS: dict[str, str] = {
 }
 
 
+# With announce_turn_budget (AgentSetup), the instruction states the budget before the question, and the
+# tool results that open the agent's last turn end with LAST_TURN_WARNING (pi_extension.js): the agent
+# gets one turn to write the answer it has, instead of being stopped before it writes anything.
+TURN_BUDGET_NOTE: str = (
+    "You have a budget of {max_turns} turns. When a tool result says that your last turn has come, "
+    f"stop searching and write your final answer to {ANSWER_PATH} with the evidence you have gathered.\n\n"
+)
+LAST_TURN_WARNING: str = f"This is your last turn: write your final answer to {ANSWER_PATH} now."
+
+
 def has_search(tools: str) -> bool:
     """Whether a tool set includes the search tool (so the sandbox holds no corpus)."""
     return tools in SEARCH_INSTRUCTIONS
 
 
-def build_instruction(question: str, tools: str = BASH) -> str:
+def build_instruction(
+    question: str, tools: str = BASH, announce_turn_budget: bool = False, max_turns: int | None = None
+) -> str:
     """Return the task text for a question: what to do, and where to write the answer.
 
     Args:
         question: The question to answer.
         tools: The agent's tool set, one of TOOLSETS.
+        announce_turn_budget: Whether the instruction states the turn budget (TURN_BUDGET_NOTE), before
+            the question.
+        max_turns: The turn budget it states; needed with announce_turn_budget.
 
     Returns:
         The instruction, as the user message of an episode or a harness's prompt.
+
+    Raises:
+        ValueError: If the budget is to be announced without max_turns.
     """
     template = SEARCH_INSTRUCTIONS[tools] if has_search(tools) else INSTRUCTION
-    return template.format(question=question)
+    if announce_turn_budget:
+        if max_turns is None:
+            raise ValueError("announce_turn_budget needs max_turns, the budget to announce")
+        template = template.replace("Question: {question}", TURN_BUDGET_NOTE + "Question: {question}")
+    return template.format(question=question, max_turns=max_turns)
 
 
 def build_messages(question: str) -> list[dict[str, str]]:

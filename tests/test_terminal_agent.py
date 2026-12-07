@@ -11,7 +11,7 @@ import pytest
 
 from phantom_envs.terminal.agent import AgentSetup
 from phantom_envs.terminal.harness import McpServer
-from phantom_envs.terminal.task import ANSWER_PATH, CORPUS_DIR
+from phantom_envs.terminal.task import ANSWER_PATH, CORPUS_DIR, LAST_TURN_WARNING
 
 
 @pytest.fixture(scope="module")
@@ -39,6 +39,13 @@ class TestSetup:
     def test_without_bash_the_agent_writes_its_answer_with_pis_write_tool(self, corpus_path: str):
         agent = AgentSetup(corpus_path, rootfs="/rootfs", tools="search", mcp_socket="/tmp/r.sock")
         assert agent.harness().tools == ("write",)
+
+    def test_the_turn_budget_is_announced_only_when_asked(self, corpus_path: str):
+        quiet = AgentSetup(corpus_path, rootfs="/rootfs", max_turns=7)
+        assert (quiet.harness().last_turn_warning, "budget" in quiet.instruction("Who?")) == ("", False)
+        announced = AgentSetup(corpus_path, rootfs="/rootfs", max_turns=7, announce_turn_budget=True)
+        assert announced.harness().last_turn_warning == LAST_TURN_WARNING
+        assert "a budget of 7 turns" in announced.instruction("Who?")
 
     def test_budgets_reach_the_harness(self, corpus_path: str):
         harness = AgentSetup(corpus_path, rootfs="/rootfs", max_turns=7, command_timeout=30).harness()
@@ -102,3 +109,34 @@ def test_a_bridged_episode_searches(corpus_path: str, search_server: McpServer):
     assert "The mother of Ann Lee is Bea Lee." in str(found)
     assert "search tool" in str(messages)  # the task text for a search agent
     assert (run.mcp_calls, run.stop_reason, answer) == (1, "stop", "Bea Lee\n")
+
+
+def test_the_warning_opens_the_last_turn(corpus_path: str):
+    """In a real pi episode of 3 turns, only the tool results of turn 2, which turn 3 reads, carry the warning."""
+    if not os.environ.get("SANDBOX_ROOTFS"):
+        pytest.skip("needs bubblewrap and SANDBOX_ROOTFS")
+    from phantom_envs.terminal.bridge import BridgedEpisode
+
+    agent = AgentSetup(corpus_path, os.environ["SANDBOX_ROOTFS"], max_turns=3, announce_turn_budget=True)
+
+    def bash(command: str, turn: int) -> dict:
+        function = {"name": "bash", "arguments": json.dumps({"command": command})}
+        return {"role": "assistant", "content": None, "tool_calls": [{"id": f"c{turn}", "type": "function", "function": function}]}  # fmt: skip
+
+    async def play() -> tuple:
+        episode = BridgedEpisode(agent)
+        try:
+            request = await episode.start("Who is the mother of Ann Lee?")
+            first = await episode.step(bash("ls /corpus", 1))
+            second = await episode.step(bash("grep -h 'mother' /corpus/*.md", 2))
+            # The last turn writes the answer; pi stops after it
+            await episode.step(bash(f"echo 'Bea Lee' > {ANSWER_PATH}", 3))
+            run, answer = await episode.finish()
+        finally:
+            await episode.close()
+        return request["messages"], first, second, run, answer
+
+    messages, first, second, run, answer = asyncio.run(play())
+    assert "a budget of 3 turns" in str(messages)
+    assert LAST_TURN_WARNING not in str(first) and LAST_TURN_WARNING in str(second)
+    assert (run.turns, answer) == (3, "Bea Lee\n")

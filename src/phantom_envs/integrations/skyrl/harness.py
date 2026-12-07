@@ -296,6 +296,7 @@ class HarnessGenerator(GeneratorInterface):
             tools=terminal_cfg.tools,
             mcp_socket=terminal_cfg.mcp_socket,
             max_turns=cfg.generator.max_turns,
+            announce_turn_budget=terminal_cfg.announce_turn_budget,
             command_timeout=terminal_cfg.timeout,
             max_output_chars=terminal_cfg.max_output_chars,
             episode_timeout=terminal_cfg.episode_timeout,

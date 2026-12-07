@@ -73,6 +73,10 @@ class TerminalEnvConfig:
         default=None, doc="Replaces the harness's own system prompt; None keeps it."
     )
     max_turns: int = chz.field(default=20, doc="Maximum number of agent turns per episode.")
+    announce_turn_budget: bool = chz.field(
+        default=False,
+        doc="State the turn budget in the task, and tell the agent when its last turn has come (AgentSetup).",
+    )
     reward_metric: str = chz.field(default="f1", doc="Reward metric: em, subem or f1.")
     command_timeout: float = chz.field(default=60.0, doc="Wall-clock limit per command, in seconds.")
     episode_timeout: float = chz.field(default=1800.0, doc="Wall-clock limit per episode, in seconds.")
@@ -108,6 +112,7 @@ def agent_setup(env: TerminalEnvConfig, corpus_path: str) -> AgentSetup:
         tools=env.tools,
         mcp_socket=env.mcp_socket,
         max_turns=env.max_turns,
+        announce_turn_budget=env.announce_turn_budget,
         command_timeout=env.command_timeout,
         max_output_chars=env.max_output_chars,
         episode_timeout=env.episode_timeout,

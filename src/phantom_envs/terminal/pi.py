@@ -59,6 +59,12 @@ class PiHarness(Harness):
         metadata={"description": "pi's own tools the agent gets: bash, read, write, edit."},
     )
     max_turns: int = field(default=20, metadata={"description": "Most turns the agent takes."})
+    last_turn_warning: str = field(
+        default="",
+        metadata={
+            "description": "Text added to the tool results that open the agent's last turn; empty: none."
+        },
+    )
     command_timeout: float = field(default=60.0, metadata={"description": "Seconds a command may run."})
     max_output_chars: int = field(
         default=8000, metadata={"description": "Tool outputs are cut to this many characters."}
@@ -171,6 +177,7 @@ class PiHarness(Harness):
             "PI_SKIP_VERSION_CHECK": "1",
             "PI_TELEMETRY": "0",
             "PHANTOM_MAX_TURNS": str(self.max_turns),
+            "PHANTOM_LAST_TURN_WARNING": self.last_turn_warning,
             "PHANTOM_COMMAND_TIMEOUT": f"{self.command_timeout:g}",
             "PHANTOM_MAX_OUTPUT_CHARS": str(self.max_output_chars),
             # An MCP server that is slow to connect must fail the episode, not leave it without tools

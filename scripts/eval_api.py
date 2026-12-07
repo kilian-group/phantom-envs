@@ -212,6 +212,7 @@ async def main(args: argparse.Namespace) -> None:
         tools=args.tools,
         mcp_socket=args.mcp_socket,
         max_turns=args.max_turns,
+        announce_turn_budget=args.announce_turn_budget,
         command_timeout=args.command_timeout,
         memory_gib=args.memory_gib,
     )
@@ -291,6 +292,11 @@ if __name__ == "__main__":
     )
     # Budgets of the SkyRL terminal evals (eval.yaml, envs/shellsim.yaml, base.yaml)
     parser.add_argument("--max_turns", type=int, default=20, help="Most turns the agent takes")
+    parser.add_argument(
+        "--announce_turn_budget",
+        action="store_true",
+        help="State the turn budget in the task, and tell the agent when its last turn has come",
+    )
     parser.add_argument("--max_tokens", type=int, default=2048, help="Tokens per turn, reasoning included")
     parser.add_argument("--max_input_length", type=int, default=32768, help="Longest prompt that is scored")
     parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature")

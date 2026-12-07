@@ -69,6 +69,13 @@ class PhantomTerminalEnvConfig:
     episode_timeout: float = field(
         default=1800.0, metadata={"help": "Wall-clock limit of a whole episode with a harness, in seconds"}
     )
+    announce_turn_budget: bool = field(
+        default=False,
+        metadata={
+            "help": "With harness pi: state the turn budget in the task, and tell the agent when its last turn "
+            "has come so that it writes its answer (AgentSetup.announce_turn_budget)"
+        },
+    )
     corpus_path: str = field(
         default="",
         metadata={"help": "corpus.jsonl that the sandbox holds under /corpus (set by the launcher)"},

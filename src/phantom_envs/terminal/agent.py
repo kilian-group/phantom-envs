@@ -27,7 +27,14 @@ from phantom_envs.terminal.bwrap import BwrapSandbox
 from phantom_envs.terminal.harness import McpServer, mcp_mounts
 from phantom_envs.terminal.pi import PiHarness
 from phantom_envs.terminal.sandbox import open_sandbox
-from phantom_envs.terminal.task import BASH, SEARCH, TOOLSETS, build_instruction, has_search
+from phantom_envs.terminal.task import (
+    BASH,
+    LAST_TURN_WARNING,
+    SEARCH,
+    TOOLSETS,
+    build_instruction,
+    has_search,
+)
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,13 @@ class AgentSetup:
         default="", metadata={"description": "Unix socket of the retrieval MCP server, for the search tool."}
     )
     max_turns: int = field(default=20, metadata={"description": "Most turns the agent takes."})
+    announce_turn_budget: bool = field(
+        default=False,
+        metadata={
+            "description": "State the turn budget in the instruction, and tell the agent when its last turn "
+            "has come so that it writes its answer. Off for policies trained without it, which never saw it."
+        },
+    )
     command_timeout: float = field(default=60.0, metadata={"description": "Seconds a tool call may run."})
     max_output_chars: int = field(
         default=8000, metadata={"description": "Tool outputs are cut to this many characters."}
@@ -85,6 +99,7 @@ class AgentSetup:
         return PiHarness(
             tools=("write",) if self.tools == SEARCH else ("bash",),
             max_turns=self.max_turns,
+            last_turn_warning=LAST_TURN_WARNING if self.announce_turn_budget else "",
             command_timeout=self.command_timeout,
             max_output_chars=self.max_output_chars,
             episode_timeout=self.episode_timeout,
@@ -93,7 +108,7 @@ class AgentSetup:
 
     def instruction(self, question: str) -> str:
         """Return the task text for a question, worded for the agent's tools."""
-        return build_instruction(question, self.tools)
+        return build_instruction(question, self.tools, self.announce_turn_budget, self.max_turns)
 
     def open_sandbox(self) -> BwrapSandbox:
         """Open a bwrap sandbox: over the corpus, or, with the search tool, with its server's socket."""
