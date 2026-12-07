@@ -26,11 +26,11 @@
 # tensor-parallel group, and the search tool's encoder shares the first; with --api_model, only the
 # encoder runs here, on the first.
 #
-# Writes:
-#   out__eval=browsecomp-plus__<tag>/                 the episodes, one row each (SkyRL's dump layout)
-#   out__eval=browsecomp-plus__<tag>/recall.jsonl     each episode's evidence and gold recall
-#   out__eval=browsecomp-plus__<tag>/judged.jsonl     the judge's verdict on each episode
-#   logs/browsecomp-plus__<tag>.search.jsonl          each search the retriever answered, with its documents
+# Writes, in a folder per model, so that runs of several models can share a tag:
+#   out__eval=browsecomp-plus__<tag>/model=<model>/                the episodes, one row each
+#   out__eval=browsecomp-plus__<tag>/model=<model>/recall.jsonl    each episode's evidence and gold recall
+#   out__eval=browsecomp-plus__<tag>/model=<model>/judged.jsonl    the judge's verdict on each episode
+#   logs/browsecomp-plus__<tag>.search.jsonl                       each search the retriever answered
 #
 # Needs data/browsecomp-plus with the qwen3-8b index (prepare.py, then import_index.py; for --model also
 # scripts/skyrl/prepare_data.py --env terminal), and SANDBOX_ROOTFS and OPENROUTER_API_KEY in .env.
@@ -99,6 +99,19 @@ out_dir=$(pwd)/out__eval=$run_name
 # The retriever appends a line per search it answers. It answers a query the same way every time, so
 # lines from an earlier run of the same tag stay valid, and an API eval that resumes keeps its searches.
 search_log=logs/$run_name.search.jsonl
+# The model's folder: a slug of the model as the runners make it (a local checkpoint dir taken as its
+# absolute path), passed to them as their --name
+model_slug=$(uv run --no-sync python - "${model:-$api_model}" <<'EOF'
+import sys
+from pathlib import Path
+
+from phantom_envs.runs import compact_model_slug
+
+model = Path(sys.argv[1])
+print(compact_model_slug(str(model.resolve()) if model.is_dir() else sys.argv[1]))
+EOF
+)
+model_dir=$out_dir/model=$model_slug
 
 #######################################
 # Evaluate a checkpoint or HuggingFace model: a SkyRL eval with the retrieval MCP server it starts.
@@ -136,8 +149,9 @@ pd.read_parquet('$DATA_DIR/terminal/validation.parquet').head($questions).to_par
         "data.val_data=[$questions_parquet]" \
         "trainer.policy.model.path=$model" \
         "--out_dir=$out_dir" \
+        "--name=model=$model_slug" \
         "${runner_arguments[@]}"
-    eval_dump=$(ls "$out_dir"/*/dumped_evals/eval_only/browsecomp_plus.jsonl)
+    eval_dump=$model_dir/dumped_evals/eval_only/browsecomp_plus.jsonl
 }
 
 #######################################
@@ -158,10 +172,11 @@ evaluate_api_model() {
 
     # eval_api.py waits for the retriever to load its index before the first episode
     uv run --no-sync python scripts/eval_api.py --data_dir $DATA_DIR --model "$api_model" --out_dir "$out_dir" \
-        --tools bash+search --mcp_socket "$socket" --max_turns $MAX_TURNS --max_input_length $MAX_PROMPT_TOKENS \
-        --max_tokens $MAX_TOKENS_PER_TURN --concurrency "${concurrency:-$API_CONCURRENCY}" --limit "$questions" \
+        --name "$model_slug" --tools bash+search --mcp_socket "$socket" --max_turns $MAX_TURNS \
+        --max_input_length $MAX_PROMPT_TOKENS --max_tokens $MAX_TOKENS_PER_TURN \
+        --concurrency "${concurrency:-$API_CONCURRENCY}" --limit "$questions" \
         "${runner_arguments[@]}"
-    eval_dump=$(ls "$out_dir"/model=*/browsecomp_plus.jsonl)
+    eval_dump=$model_dir/browsecomp_plus.jsonl
 }
 
 echo "== $run_name: ${model:-$api_model}, at $(date +%T)"
@@ -172,8 +187,8 @@ else
 fi
 
 uv run --no-sync python $SCRIPT_DIR/measure_recall.py --eval_dump "$eval_dump" --search_log "$search_log" \
-    --out "$out_dir/recall.jsonl"
+    --out "$model_dir/recall.jsonl"
 if [ "$run_judge" = true ]; then
-    uv run --no-sync python $SCRIPT_DIR/judge.py --eval_dump "$eval_dump" --out "$out_dir/judged.jsonl" \
+    uv run --no-sync python $SCRIPT_DIR/judge.py --eval_dump "$eval_dump" --out "$model_dir/judged.jsonl" \
         ${judge:+--judge "$judge"} | tail -1
 fi

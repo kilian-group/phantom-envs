@@ -87,10 +87,10 @@ def test_eval_writes_scored_rows_and_resumes(data_dir, tmp_path, monkeypatch, ca
 
     asyncio.run(evaluate())
     rows = [json.loads(line) for line in (out_dir / "model=test--model" / "pw.jsonl").open()]
-    assert sorted(row["id"] for row in rows) == ["t0", "t1"]
-    row = rows[0]
-    assert (row["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "stop")
-    assert (row["num_turns"], row["num_commands"]) == (3, 2)
+    assert sorted(row["env_extras"]["metadata"]["id"] for row in rows) == ["t0", "t1"]
+    row, extras = rows[0], rows[0]["env_extras"]
+    assert (extras["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "stop")
+    assert (extras["num_turns"], extras["num_commands"], extras["search_queries"]) == (3, 2, [])
     assert row["usage"]["prompt_tokens"] == 300 and row["usage"]["cached_tokens"] == 120
     # The tool result the API saw is what pi's sandbox printed
     assert "The mother of Ann Lee is Bea Lee." in str(row["messages"])
