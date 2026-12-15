@@ -5,8 +5,8 @@ Runs SkyRL's stock ``EvalOnlyEntrypoint``: one pass of ``skyrl.train.evaluate.ev
 ``data.val_data``. vLLM loads the model straight from ``trainer.policy.model.path``, so any
 HuggingFace-format dir works: a base model or a ``<run>/exports/global_step_<N>/policy`` export.
 
-Stack ``scripts/skyrl/configs/eval.yaml`` last for the paper's eval setup: one GPU, 20 turns and a
-32768-token input. Without it the training defaults (two GPUs, 10 turns) apply, so the effective
+Stack ``scripts/skyrl/configs/eval.yaml`` last for the eval setup: one GPU, 50 turns and a 248K-token
+input. Without it the training defaults (two GPUs, 10 turns) apply, so the effective
 turns and input length are printed at startup. Trajectories are dumped under
 
     <out_dir>/model=<model_slug>/dumped_evals/eval_only/
@@ -73,7 +73,7 @@ def main(args: argparse.Namespace) -> None:
     cfg, _, _ = load_config(args.config, args.overrides)
     print(
         f"[skyrl] Eval with max_turns={cfg.generator.max_turns}, "
-        f"max_input_length={cfg.generator.max_input_length} (eval.yaml sets the paper's 20 and 32768)"
+        f"max_input_length={cfg.generator.max_input_length} (eval.yaml sets 50 and 253952)"
     )
 
     resolve_model_path(cfg)

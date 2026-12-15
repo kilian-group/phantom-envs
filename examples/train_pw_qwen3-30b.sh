@@ -57,10 +57,12 @@ fi
 # 3. Evaluate both models on every GPU: 4 vLLM engines with tensor parallelism 2
 for d in $BENCHMARKS; do
     for model in $MODEL "$CKPT"; do
+        # The paper's eval budget of 20 turns and a 32K-token input (eval.yaml's defaults: 50 and 248K)
         bash scripts/skyrl/launch_skyrl.sh eval qwen3-4b data/$d \
             trainer.policy.model.path=$model \
             generator.inference_engine.num_engines=4 \
             generator.inference_engine.tensor_parallel_size=2 \
+            generator.max_turns=20 generator.max_input_length=32768 \
             --out_dir=out__eval=$d
     done
     uv run python scripts/score_trajectories.py --eval_dir out__eval=$d --data_source $d

@@ -5852,7 +5852,7 @@ wheels = [
 
 [[package]]
 name = "tinker"
-version = "0.39.2"
+version = "0.43.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -5872,18 +5872,18 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "zstandard" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/2b/517946249765672739c71517d5f845a548fd96abada00f1a7f6536db95c1/tinker-0.39.2.tar.gz", hash = "sha256:83ef7d0d130c6b3e58ae754492268cb3585f3d6406e32ef8d70a73315b33eed9", size = 265623, upload-time = "2026-11-18T21:32:06.577Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/a9/80f66477fb1a51a3286527fbb9782d05567bbdbf6a030247ea20faff560c/tinker-0.43.0.tar.gz", hash = "sha256:79a147b2acfbc20554235490e099fe8ba1a28dbec1d22083f1ff3c666189e0a8", size = 310285, upload-time = "2026-12-09T01:11:26.655Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6f/df/31d0b1354a3c4e96a090cdb187ef70525a1107d8614d9f3edf438cc7f50d/tinker-0.39.2-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:9a642da7cea8f6599ee350d661451223246c2b75e770e3cfd16df08ed956fe52", size = 502898, upload-time = "2026-11-18T21:31:58.475Z" },
-    { url = "https://files.pythonhosted.org/packages/d6/e1/bff1cfee2590f6ebfef89720588858ebf9cdc615e63691503886f7eb9527/tinker-0.39.2-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:9604f6b8125960f9fdf3f644aff9f9d6792248c8d1fbcf7c7f985c2e255f714c", size = 500418, upload-time = "2026-11-18T21:32:00.445Z" },
-    { url = "https://files.pythonhosted.org/packages/d3/d9/899a734443f110ddfb3112df26d15eaf77076930d75a78b358719c2845a0/tinker-0.39.2-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a37060564f5c93f2567708094b05cdbc71f2b26624d7c5cd35b1b4159961d1fe", size = 514448, upload-time = "2026-11-18T21:32:02.086Z" },
-    { url = "https://files.pythonhosted.org/packages/57/c0/56cab0b062469b5dc51711be9422585e8f2ac1cce8d890e0ca83c53651d8/tinker-0.39.2-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:6dad8e0cc7c9721cb8bfb055eb3c82107396d0eca24b7d9b138da51a22c5dcd7", size = 531960, upload-time = "2026-11-18T21:32:03.865Z" },
-    { url = "https://files.pythonhosted.org/packages/4a/17/b56fb9a690f75a56068e7b481344a35665581e3198846b4f233942de75e2/tinker-0.39.2-cp311-abi3-win_amd64.whl", hash = "sha256:861f38599d3b9a6558f90de681491c83453e8a54c3971c376a3e52c88d98c806", size = 424164, upload-time = "2026-11-18T21:32:05.211Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/e4/7ea50d7269010fc356d7f017335296756e2f9eb519f2907c3964a57730ad/tinker-0.43.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:871e24d1efcdab2d2e60869b98e865fac42f903054698869487bcebc84474841", size = 542288, upload-time = "2026-12-09T01:11:19.319Z" },
+    { url = "https://files.pythonhosted.org/packages/47/82/8b461aa0ff43844eb6105f76700e245c035f4b71d57bad2e99f3b01b6f98/tinker-0.43.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:b0ba30e37d6a3a37a6b701388b167f7f8e880fb4ca102d3f98f408718b2261ab", size = 540844, upload-time = "2026-12-09T01:11:21.096Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/74/9e929118182b1a872967953fca96b72d512bf2ceb3b83149619221ffb95a/tinker-0.43.0-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0aad6d7b26856c8b0003a29d749d49763e6bfa84c4dfb861658d60864504ea12", size = 556744, upload-time = "2026-12-09T01:11:22.554Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/fe/c6a88642efb3e4d793c75a594f161fbe75b3030e5651b6044cf2f2b3ace1/tinker-0.43.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:9d271da3c48f585f7c8baa9014ff5b4c9e5fcd372c1eb9fc36be45c671be1065", size = 566894, upload-time = "2026-12-09T01:11:23.942Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/6f/12b6adcd66476031d52fc46bbc76885584dcf418d6b78f88a04645163325/tinker-0.43.0-cp311-abi3-win_amd64.whl", hash = "sha256:2944c3499c772f627807f9b70c9e7680da2ad12b62797660c0597eca2942dc14", size = 500861, upload-time = "2026-12-09T01:11:25.321Z" },
 ]
 
 [[package]]
 name = "tinker-cookbook"
-version = "0.7.0"
+version = "0.8.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -5907,19 +5907,19 @@ dependencies = [
     { name = "tqdm" },
     { name = "transformers", marker = "sys_platform == 'linux' or (extra == 'extra-5-skyrl-fsdp' and extra == 'extra-5-skyrl-jax') or (extra == 'extra-5-skyrl-fsdp' and extra == 'extra-5-skyrl-megatron') or (extra == 'extra-5-skyrl-jax' and extra == 'extra-5-skyrl-megatron')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/75/70/8d14219bc74681c495a0c65c22339dcefc04aaa026c5bed2d00da853f92c/tinker_cookbook-0.7.0.tar.gz", hash = "sha256:b9cfd7098185f3b7f56c0a268c229ed60bb519116d5bc3a7af5232d7a4b4b3c1", size = 5173181, upload-time = "2026-11-17T20:35:36.697Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/54/5db24bb736f0f057ba57d73c0d741d29ec90b82fe305b614a0ab3f8cc7fa/tinker_cookbook-0.8.2.tar.gz", hash = "sha256:55a2fe27bc6ef63c645189da5d2afc3618b7b2fe9c8b91add7ca466c075d1783", size = 5287189, upload-time = "2026-12-11T22:26:40.703Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/67/56/809b911367f818afcdca164fb9bd3435cdbbd5b4de0b3639206e4e721560/tinker_cookbook-0.7.0-py3-none-any.whl", hash = "sha256:2d2ea9fde8dfc4fb7197c0a132e78f221fd6332011d81f189aa95d59f62c11f8", size = 1343463, upload-time = "2026-11-17T20:35:34.656Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/65/3792494c82969b049909ea7dc3c7f8896971efe25664837a2246e9d1e519/tinker_cookbook-0.8.2-py3-none-any.whl", hash = "sha256:8d0215cc2dbf1de923db4fda937a98d9f9a483cc699882b40699c92bd48dc8a9", size = 1378091, upload-time = "2026-12-11T22:26:38.911Z" },
 ]
 
 [[package]]
 name = "tml-renderers"
-version = "0.4.2"
+version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/83/1fe06f740b0dfd35f32f0f1b188b83e87e063c5d9f81ad6969178b8c9fa2/tml_renderers-0.4.2-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:e33f46717629d2bf8f23284c87a4383667a9e469c7fad35210c5beb0ea8a6318", size = 17293651, upload-time = "2026-11-18T00:15:01.592Z" },
-    { url = "https://files.pythonhosted.org/packages/4b/2c/86d95f04a42acd13f7283b16c1821636a9d3e35f0dbabe8e93f11e7e12fb/tml_renderers-0.4.2-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:de67c51a0f25d7c65f37bfa0be9b1bd7eb715fcfad1a35d5ad3be443a2887b10", size = 17495537, upload-time = "2026-11-18T00:15:04.766Z" },
-    { url = "https://files.pythonhosted.org/packages/79/a7/31c912bff7302f69d5e59e9edd911da1ca4109c1ad02eeb7f406540b2120/tml_renderers-0.4.2-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:da7cff5cca1447e2793066c9dffd127bfe518d3c6c923065be0016c677faa28a", size = 17735158, upload-time = "2026-11-18T00:15:07.53Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/9a/b1cec651b510d2797f523473c6e52d90690661dab8c13529c299bb4400fb/tml_renderers-0.5.2-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:78f36af28e36cf255334c0dc69323cebe668dd30cd6fe3b7a0b318304a70561d", size = 16342471, upload-time = "2026-12-11T21:58:06.174Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/f0/1321332066ebfc05eea33e3caee79aefb3056d726fe389cd0381efe9d0ea/tml_renderers-0.5.2-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:55893b2e94c0f7446503170bd6b0979abf5e2a36696d184eeedca25b24ca75cd", size = 16639020, upload-time = "2026-12-11T21:58:08.659Z" },
+    { url = "https://files.pythonhosted.org/packages/01/1e/b252bb57e859f6c5ce9ff3c20d336bba88e4ca4efd1fb71788000e73a804/tml_renderers-0.5.2-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:96e2da59f8569fcecd8e82c88b41e59e65d2daa793ebe7dcbaf00b2e65748a1e", size = 16900062, upload-time = "2026-12-11T21:58:11.992Z" },
 ]
 
 [[package]]

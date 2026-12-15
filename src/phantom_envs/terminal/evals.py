@@ -4,12 +4,17 @@ An eval writes one JSON row per episode, then the averages over all of them:
 
     <out_dir>/model=<name>/{<data_source>.jsonl, aggregated_results.jsonl}
 
-A row has the layout of a row of SkyRL's eval dumps, so one reader serves every eval: the task and the
-episode's outcome under env_extras (metadata with the task's id, extra_info.question,
-reward_spec.ground_truth.target, answer, num_turns, num_commands, num_searches, search_queries), and the
-stop reason at the top. Where SkyRL's row has its one reward under score, these rows have every metric's
-score. An eval adds its own fields: the conversation, as text (input_prompt, output_response) or as chat
-messages, and what it cost.
+Each row is laid out like a row of SkyRL's eval dumps, so the same code reads the results of every eval,
+SkyRL's or not. A row holds:
+
+- env_extras: the task and how the episode went. The task is in metadata (its id), extra_info.question
+  and reward_spec.ground_truth.target. The episode's outcome is in answer, num_turns, num_commands,
+  num_searches and search_queries.
+- stop_reason: why the episode ended.
+- score: the answer's score on every metric, by name. SkyRL's rows have a single reward there instead.
+
+An eval can add fields of its own, such as the conversation (as text, in input_prompt and
+output_response, or as chat messages) and what the episode cost.
 
 Episodes already in the dump are skipped, so rerunning an interrupted eval finishes it.
 
