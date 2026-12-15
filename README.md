@@ -15,22 +15,33 @@ fully verifiable. Agents trained in these fictional worlds transfer to real-worl
 </p>
 
 <p align="center">
-  <img src="assets/search-agent.gif" alt="Qwen3.5-9B, trained with RL in PhantomEnvironments, answers a question in the pi harness with a search tool" width="100%"/>
+  <img src="assets/search-agent.gif" alt="Qwen3.5-2B, trained with RL in PhantomEnvironments, answers a question in the pi harness with bash and a search tool" width="100%"/>
 </p>
 
 Each environment is a fictional universe of people. The generator writes one article per person and
 asks questions whose answers it computes from the universe's facts. For each question, the agent
-searches the articles and reads what comes back, and the environment rewards its final answer. For
-instance, you can train an LLM in the [pi](https://pi.dev) agent harness, where it finds the articles
-with a search tool over MCP.
+searches the articles and reads what comes back, and the environment rewards its final answer. Here the
+agent is an LLM in the [pi](https://pi.dev) agent harness, with bash in a sandbox and a search tool over
+MCP.
 
-## Examples
+## Results on BrowseComp-Plus
 
-With PhantomEnvironments, you can fine-tune LLMs of different sizes with RL to improve their real-world
-search: Qwen3.5-9B, Qwen3-30B-A3B, and Inkling 2 Small with Tinker. Agents train in the pi harness with
-bash and a search tool over MCP, in a ShellSim sandbox, or Search-R1 style. The trained agents are
-competitive with Qwen4-Max, a 2.4T-parameter model about 270 times the size of Qwen3.5-9B. See
-[examples/README.md](examples/README.md) for the scripts and their results.
+Training in PhantomEnvironments makes small models much better at real-world search.
+[BrowseComp-Plus](https://huggingface.co/datasets/Tevatron/browsecomp-plus) asks 830 hard questions over a fixed
+corpus of 100K web pages. We train Qwen3.5 models for 120 steps on Hops, then evaluate the base and
+trained models as the same agent, in the benchmark's standard setup:
+
+| Model | Base | + PhantomEnvironments |
+|---|---|---|
+| Qwen3.5-2B | 2.3% | **30.0%** |
+| Qwen3.5-4B | 26.6% | **42.0%** |
+
+Accuracy on all 830 questions, judged by GPT-6 Luna. The agent searches the benchmark's own
+Qwen3-Embedding-8B index, which returns the top 5 pages, each cut to 512 tokens. It thinks before each
+turn, takes up to 50 turns, and has a 256K-token context.
+[examples/train_pi_qwen35-2b-think.sh](examples/train_pi_qwen35-2b-think.sh) trains and evaluates the 2B
+model end to end. [examples/README.md](examples/README.md) has more models, harnesses and benchmarks,
+and training Search-R1 style.
 
 ## Installation
 
@@ -41,7 +52,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync --extra skyrl
 cp .env.example .env
 
-# The terminal style runs each episode in a bubblewrap sandbox
+# Each episode runs in a bubblewrap sandbox
 sudo apt-get install -y bubblewrap
 
 # Build the sandbox's image (bash, Python and the pi agent) with Docker and export its files to a
@@ -101,112 +112,61 @@ An environment dir holds `phantom_env.json` (the config and a content hash), `un
 facts and articles), `corpus.jsonl` (the articles the agent searches) and `tasks/{train,validation}.jsonl`
 (the questions and answers).
 
-### 2. Build the retrieval indexes
+### 2. Train
 
-The Search-R1 style agent and the terminal agent's search tool find the articles with a dense
-retriever: e5 while training, Qwen3-Embedding-4B for evaluation. A terminal agent with only bash reads
-the articles as files and needs no index.
+Write the environment's questions as parquets for SkyRL, and build the index that the agent's search
+tool reads while it trains (e5-base-v2):
 
 ```bash
-# For training (e5-base-v2)
-uv run --with faiss-cpu==1.12.0 python -m phantom_envs.retriever.build_index \
-    --data_dir data/envs/pw
-
-# For evaluation (Qwen3-Embedding-4B)
-uv run --with faiss-cpu==1.12.0 python -m phantom_envs.retriever.build_index \
-    --data_dir data/envs/pw \
-    --encoder qwen3-4b
+uv run python scripts/skyrl/prepare_data.py --data_dir data/envs/pw --env terminal
+uv run --with faiss-cpu==1.12.0 python -m phantom_envs.retriever.build_index --data_dir data/envs/pw
 ```
 
-### 3. Train
-
-#### Search-R1 style
+Then train Qwen3.5-2B with thinking on, on every GPU in `CUDA_VISIBLE_DEVICES` (default: all). Set
+`CUDA_HOME` in `.env` first, so that Qwen3.5's kernels get compiled for fast training:
 
 ```bash
-uv run python scripts/skyrl/prepare_data.py --data_dir data/envs/pw   # tasks -> SkyRL parquets
-bash scripts/skyrl/launch_skyrl.sh train e5 data/envs/pw
+bash scripts/skyrl/launch_skyrl.sh train terminal data/envs/pw --search=e5 \
+    --config scripts/skyrl/configs/models/Qwen3.5-2B-think.yaml \
+    trainer.max_training_steps=120 \
+    trainer.policy.optimizer_config.num_warmup_steps=38
 ```
 
-The launcher starts the retrieval server, then trains with the Megatron backend of
-[SkyRL](https://github.com/novasky-ai/SkyRL) on every GPU in `CUDA_VISIBLE_DEVICES` (default: all),
-and saves checkpoints under `$RUN_BASE_DIR`. The default config (`scripts/skyrl/configs/base.yaml`)
-trains Qwen2.5-3B-Instruct, and we tuned it for 2 B200s. Model configs in
-`scripts/skyrl/configs/models/` and overrides stack on top:
+The launcher starts the search server on the first GPU, then trains with the Megatron backend of
+[SkyRL](https://github.com/novasky-ai/SkyRL). Each episode runs pi in its own bubblewrap sandbox. The
+articles are not on disk, so the agent searches for them, and it writes its answer to `/app/output.md`.
+The model config (`scripts/skyrl/configs/models/Qwen3.5-2B-think.yaml`) evaluates the policy on the
+validation questions and exports it every 20 steps, under `$RUN_BASE_DIR`. Overrides in dot notation
+change any setting, e.g. `trainer.seed=2`. On 8 H100s, 120 steps take about 3 days. Evaluating all 5,500
+validation questions every 20 steps is slow: the example script evaluates the first 500
+(`data.val_data=[...]`).
+
+### 3. Evaluate on BrowseComp-Plus
+
+Download the benchmark and its own Qwen3-Embedding-8B index, and write its questions as parquets:
 
 ```bash
-bash scripts/skyrl/launch_skyrl.sh train e5 data/envs/pw \
-    --config scripts/skyrl/configs/models/Llama-3.2-3B-Instruct.yaml \
-    trainer.seed=2
+uv run python scripts/benchmarks/browsecomp_plus/prepare.py --data_dir data/browsecomp-plus
+uv run hf download Tevatron/browsecomp-plus-indexes --repo-type dataset --include "qwen3-embedding-8b/*" \
+    --local-dir data/browsecomp-plus/official
+uv run --with faiss-cpu==1.12.0 python scripts/benchmarks/browsecomp_plus/import_index.py \
+    --shards "data/browsecomp-plus/official/qwen3-embedding-8b/corpus.shard*.pkl" \
+    --data_dir data/browsecomp-plus
+uv run python scripts/skyrl/prepare_data.py --data_dir data/browsecomp-plus --env terminal
 ```
 
-#### Terminal style
-
-Train on an environment whose articles an LLM has rewritten (`rewrite_docs_with_llm` in step 1). Write
-the terminal parquets, then pass `terminal` in place of the encoder and `--search=e5` for the search
-tool. Each episode runs pi in its own bubblewrap sandbox with bash and a search tool. The articles are
-not on disk, so the agent searches for them, and it writes its answer to `/app/output.md`.
-[examples/train_pi_search_qwen35-9b.sh](examples/train_pi_search_qwen35-9b.sh) runs all of it end to end.
+Then evaluate a checkpoint, or the base model with `--model Qwen/Qwen3.5-2B`. The LLM judge runs on
+OpenRouter: set `OPENROUTER_API_KEY` in `.env`.
 
 ```bash
-# Set CUDA_HOME in .env so that Qwen3.5 kernels get compiled for fast training
-# 10K people and ≈10K questions, none of which passes a person twice
-uv run phantom_envs generate --preset pw --output_dir data/envs/pw-10k-rewrite --avoid_loops \
-    size=10000 questions_per_template=200 rewrite_docs_with_llm=openai/gpt-6-luna
-uv run python scripts/skyrl/prepare_data.py --data_dir data/envs/pw-10k-rewrite --env terminal
-uv run --with faiss-cpu==1.12.0 python -m phantom_envs.retriever.build_index --data_dir data/envs/pw-10k-rewrite
-bash scripts/skyrl/launch_skyrl.sh train terminal data/envs/pw-10k-rewrite --search=e5 \
-    --config scripts/skyrl/configs/models/Qwen3.5-9B.yaml \
-    trainer.epochs=1 \
-    trainer.train_batch_size=128 \
-    trainer.policy_mini_batch_size=128 \
-    trainer.max_tokens_per_microbatch=12288 \
-    trainer.hf_save_interval=20
-```
-
-The search server runs on the first GPU beside the trainer. Training makes one pass over the
-training questions and exports the policy at the end.
-
-### 4. Evaluate
-
-`scripts/benchmarks/` builds the real-world benchmarks in the same data-dir layout; see
-[reproduce_paper/README.md](reproduce_paper/README.md).
-
-#### Search-R1 style
-
-Our trained checkpoints are on Hugging Face:
-[`kilian-group/PhantomEnvs-Qwen2.5-3B-Instruct`](https://huggingface.co/kilian-group/PhantomEnvs-Qwen2.5-3B-Instruct)
-and [`kilian-group/PhantomEnvs-Qwen2.5-7B-Instruct`](https://huggingface.co/kilian-group/PhantomEnvs-Qwen2.5-7B-Instruct).
-
-```bash
-bash scripts/skyrl/launch_skyrl.sh eval qwen3-4b data/envs/pw \
-    trainer.policy.model.path=kilian-group/PhantomEnvs-Qwen2.5-3B-Instruct \
-    --out_dir=out__eval=pw
-uv run python scripts/score_trajectories.py --eval_dir out__eval=pw --data_source pw
-```
-
-For your own runs, pass `trainer.policy.model.path=<run>/exports/global_step_<N>/policy`.
-
-<p align="center">
-  <img src="assets/f1-vs-training-steps.png" alt="F1 on real-world benchmarks over training on Hops" width="100%"/>
-  <br><em>F1 on real-world multi-hop benchmarks over training on Hops.</em>
-</p>
-
-#### Terminal style
-
-Pass `terminal` and `--search=qwen3-4b` here too. Evals run on all 8 GPUs (the Qwen3.5-9B config runs 4
-vLLM engines with tensor parallelism 2):
-
-```bash
-uv run python scripts/skyrl/prepare_data.py --data_dir data/hp500 --env terminal
-uv run --with faiss-cpu==1.12.0 python -m phantom_envs.retriever.build_index --data_dir data/hp500 --encoder qwen3-4b
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/skyrl/launch_skyrl.sh eval terminal data/hp500 --search=qwen3-4b \
-    --config scripts/skyrl/configs/models/Qwen3.5-9B.yaml \
-    trainer.policy.model.path=<run>/exports/global_step_100/policy \
-    --out_dir=out__eval=hp500__pi_search
-uv run python scripts/score_trajectories.py --eval_dir out__eval=hp500__pi_search --data_source hp500
+bash scripts/benchmarks/browsecomp_plus/eval.sh --model <run>/exports/global_step_120/policy \
+    --config scripts/skyrl/configs/models/Qwen3.5-2B-think.yaml --tag my-run
 # The episodes as chats, with each search and bash call in turn, at http://127.0.0.1:8765
-uv run python scripts/visualize_terminal_trajectories.py out__eval=hp500__pi_search
+uv run python scripts/visualize_terminal_trajectories.py out__eval=browsecomp-plus__my-run
 ```
+
+`eval.sh` prints how much of the questions' evidence the agent's searches found, and its accuracy.
+It also evaluates models on OpenRouter (`--api_model`) or through the Tinker API (`--tinker_model`).
 
 ## Repository layout
 
