@@ -172,6 +172,7 @@ SCORERS: dict[str, type[Scorer]] = {
     "pwcomp": PhantomScorer,
     "searchR1": SearchR1Scorer,
     "browsecomp_plus": MultiHopScorer,
+    "browsecomp": MultiHopScorer,
     "hp500": HotpotScorer,
     "2wiki500": HotpotScorer,
     "msq500": MultiHopScorer,

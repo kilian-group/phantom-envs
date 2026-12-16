@@ -41,6 +41,7 @@ ABILITIES = {
     "synthsm500": "synthworlds_sm",
     "frames": "frames",
     "browsecomp_plus": "browsecomp_plus",
+    "browsecomp": "browsecomp",
 }
 SEARCHR1_PREFIX = "searchR1_"
 
