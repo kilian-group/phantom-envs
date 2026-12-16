@@ -51,7 +51,14 @@ from phantom_envs.retriever.search_tool import (
     TOOL_NAME,
     format_results,
 )
-from phantom_envs.retriever.serving import RetrieverServerConfig, bind_port, parse_args, snippet_cutter
+from phantom_envs.retriever.serving import (
+    RetrieverServerConfig,
+    bind_port,
+    parse_args,
+    read_entries,
+    read_questions,
+    snippet_cutter,
+)
 from phantom_envs.retriever.snippets import SnippetCutter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -199,7 +206,19 @@ def main(args: argparse.Namespace) -> None:
         sockets.append(bind_unix_socket(cfg.socket))
 
     cutter = snippet_cutter(cfg)
-    retriever = open_retriever(cfg.retriever, cfg.data_dir, faiss_gpu=cfg.faiss_gpu, device=cfg.device)
+    exclude_domains = read_entries(cfg.web_exclude_domains) if cfg.web_exclude_domains else ()
+    benchmark_questions = read_questions(cfg.web_benchmark_questions) if cfg.web_benchmark_questions else ()
+    retriever = open_retriever(
+        cfg.retriever,
+        cfg.data_dir,
+        faiss_gpu=cfg.faiss_gpu,
+        device=cfg.device,
+        web_mode=cfg.web_mode,
+        web_exclude_domains=exclude_domains,
+        web_benchmark_questions=benchmark_questions,
+        web_result_chars=cfg.web_result_chars,
+        usage_log=cfg.usage_log,
+    )
     server = create_server(
         retriever,
         topk=cfg.topk,
