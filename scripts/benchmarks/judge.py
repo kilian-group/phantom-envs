@@ -1,20 +1,20 @@
 #!/usr/bin/env -S uv run python
-"""Score a BrowseComp-Plus eval run the way the benchmark does: accuracy by an LLM judge.
+"""Score a BrowseComp or BrowseComp-Plus eval run the way the benchmark does: accuracy by an LLM judge.
 
-The benchmark's accuracy is not token F1. A judge model reads the question, the agent's response and the
+The benchmarks' accuracy is not token F1. A judge model reads the question, the agent's response and the
 correct answer, and says whether the response is correct; accuracy is the share of all questions judged
 correct. An episode that wrote no answer is incorrect and is not sent to the judge, and a judgement that
 cannot be parsed is incorrect too.
 
-The prompt is the benchmark's own grader prompt (scripts_evaluation/evaluate_run.py). The judge runs
-through OpenRouter (OPENROUTER_API_KEY in .env), GPT-6 Luna unless --judge names another model, at the
-provider's default settings. The benchmark's leaderboard judges with Qwen3-32B, so accuracies by
-another judge can differ from its numbers by a point or two.
+Each benchmark has its own grader prompt (GRADER_TEMPLATES). The judge runs through OpenRouter
+(OPENROUTER_API_KEY in .env), GPT-6 Luna unless --judge names another model, at the provider's default
+settings. BrowseComp-Plus's leaderboard judges with Qwen3-32B, so accuracies by another judge can differ
+from its numbers by a point or two.
 
 Usage:
-    uv run python scripts/benchmarks/browsecomp_plus/judge.py \
-        --eval_dump out__eval=browsecomp-plus__<tag>/<model>/dumped_evals/eval_only/browsecomp_plus.jsonl \
-        --out out__eval=browsecomp-plus__<tag>/judged.jsonl
+    uv run python scripts/benchmarks/judge.py --benchmark browsecomp \
+        --eval_dump out__eval=browsecomp__<tag>/model=<model>/dumped_evals/eval_only/browsecomp.jsonl \
+        --out out__eval=browsecomp__<tag>/model=<model>/judged.jsonl
 
 Output:
     <out>   one JSON line per episode: id, response, correct_answer, correct, judgement
@@ -36,9 +36,29 @@ logger = logging.getLogger(__name__)
 
 # The judge, as OpenRouter names it
 DEFAULT_JUDGE: str = "openai/gpt-6-luna"
-# BrowseComp-Plus's GRADER_TEMPLATE (scripts_evaluation/evaluate_run.py), character for character. The
-# \x20 is a space that ends a line of the benchmark's, written so that an editor does not strip it.
-GRADER_TEMPLATE: str = """
+GRADER_TEMPLATES: dict[str, str] = {
+    # BrowseComp's GRADER_TEMPLATE (simple-evals' browsecomp_eval.py), without the confidence line at its end,
+    # which the grading does not read
+    "browsecomp": """
+Judge whether the following [response] to [question] is correct or not based on the precise and unambiguous [correct_answer] below.
+
+[question]: {question}
+
+[response]: {response}
+
+Your judgement must be in the format and criteria specified below:
+
+extracted_final_answer: The final exact answer extracted from the [response]. Put the extracted answer as 'None' if there is no exact, final answer to extract from the response.
+
+[correct_answer]: {correct_answer}
+
+reasoning: Explain why the extracted_final_answer is correct or incorrect based on [correct_answer], focusing only on if there are meaningful differences between [correct_answer] and the extracted_final_answer. Do not comment on any background to the problem, do not attempt to solve the problem, do not argue for any answer different than [correct_answer], focus only on whether the answers match.
+
+correct: Answer 'yes' if extracted_final_answer matches the [correct_answer] given above, or is within a small margin of error for numerical problems. Answer 'no' otherwise, i.e. if there if there is any inconsistency, ambiguity, non-equivalency, or if the extracted answer is incorrect.
+""".strip(),
+    # BrowseComp-Plus's GRADER_TEMPLATE (scripts_evaluation/evaluate_run.py), character for character. The
+    # \x20 is a space that ends a line of the benchmark's, written so that an editor does not strip it.
+    "browsecomp_plus": """
 Judge whether the following [response] to [question] is correct or not based on the precise and unambiguous [correct_answer] below.
 
 [question]: {question}
@@ -59,7 +79,8 @@ correct: Answer 'yes' if extracted_final_answer matches the [correct_answer] giv
 
 
 confidence: The extracted confidence score between 0|\\%| and 100|\\%| from [response]. Put 100 if there is no confidence score available.
-""".strip()
+""".strip(),
+}
 # The patterns for the judge's verdict, tried in this order; the first match counts
 CORRECT_PATTERNS: tuple[str, ...] = (
     r"\*\*correct:\*\*\s*(yes|no)",
@@ -84,8 +105,8 @@ def parse_correct(judgement: str) -> bool | None:
     return None
 
 
-def judge(prompts: list[str], model: str, workers: int) -> list[str]:
-    """Ask the judge about each prompt, through OpenRouter.
+def ask(prompts: list[str], model: str, workers: int) -> list[str]:
+    """Send each prompt to the judge once, through OpenRouter.
 
     Args:
         prompts: The filled grader templates.
@@ -112,6 +133,31 @@ def judge(prompts: list[str], model: str, workers: int) -> list[str]:
     return replies
 
 
+def judge(prompts: list[str], model: str, workers: int) -> list[str]:
+    """Ask the judge about each prompt, then once more about those whose request failed.
+
+    A slow judge times out on a few requests of a large run; a second pass at lower concurrency
+    usually gets them through.
+
+    Args:
+        prompts: The filled grader templates.
+        model: The judge, as OpenRouter names it.
+        workers: Concurrent requests.
+
+    Returns:
+        The judge's replies; an empty string where both requests failed.
+    """
+    replies = ask(prompts, model, workers)
+    failed = [index for index, reply in enumerate(replies) if not reply]
+    if failed:
+        logger.info(f"Sending the {len(failed)} failed judge requests again")
+        for index, reply in zip(
+            failed, ask([prompts[i] for i in failed], model, min(workers, 4)), strict=True
+        ):
+            replies[index] = reply
+    return replies
+
+
 def main(args: argparse.Namespace) -> None:
     """Judge every episode of the dump, write the judgements, and print the accuracy."""
     load_dotenv()
@@ -127,8 +173,9 @@ def main(args: argparse.Namespace) -> None:
         for extra in extras
     ]
     answered = [row for row in rows if row["response"]]
+    template = GRADER_TEMPLATES[args.benchmark]
     prompts = [
-        GRADER_TEMPLATE.format(
+        template.format(
             question=row["question"], response=row["response"], correct_answer=row["correct_answer"]
         )
         for row in answered
@@ -159,7 +206,12 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="BrowseComp-Plus accuracy of an eval run, by an LLM judge.")
+    parser = argparse.ArgumentParser(
+        description="Accuracy of a BrowseComp or BrowseComp-Plus run, by an LLM judge."
+    )
+    parser.add_argument(
+        "--benchmark", required=True, choices=sorted(GRADER_TEMPLATES), help="Whose grader prompt."
+    )
     parser.add_argument("--eval_dump", required=True, help="The eval's dump: one row per episode.")
     parser.add_argument("--out", required=True, help="JSONL file for the per-episode judgements.")
     parser.add_argument("--judge", default=DEFAULT_JUDGE, help="The judge, as OpenRouter names it.")

@@ -19,7 +19,7 @@
 #   --config <yaml>      the model's config, SkyRL's for --model and Tinker's for --tinker_model; repeat for more
 #   --questions <n>      evaluate the first n questions (default: all 830)
 #   --concurrency <n>    episodes at once (default: 16 for --api_model, 128 otherwise)
-#   --judge <model>      the judge, as OpenRouter names it (default: judge.py's)
+#   --judge <model>      the judge, as OpenRouter names it (default: scripts/benchmarks/judge.py's)
 #   --name <name>        the model's folder, model=<name> (default: a slug of the model); tells a Tinker
 #                        checkpoint (-- checkpoint=tinker://...) apart from its base model
 #   -- <arguments>       passed to the runner last, so they win over this script's settings: SkyRL or
@@ -231,5 +231,5 @@ fi
 
 uv run --no-sync python $SCRIPT_DIR/measure_recall.py --eval_dump "$eval_dump" --search_log "$search_log" \
     --out "$model_dir/recall.jsonl"
-uv run --no-sync python $SCRIPT_DIR/judge.py --eval_dump "$eval_dump" --out "$model_dir/judged.jsonl" \
-    ${judge:+--judge "$judge"} | tail -1
+uv run --no-sync python scripts/benchmarks/judge.py --benchmark browsecomp_plus --eval_dump "$eval_dump" \
+    --out "$model_dir/judged.jsonl" ${judge:+--judge "$judge"} | tail -1
