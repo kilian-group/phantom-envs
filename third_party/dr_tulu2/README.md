@@ -53,8 +53,10 @@ what we add to it:
 From the repo root, on the GPUs in `CUDA_VISIBLE_DEVICES`:
 
 ```bash
-bash third_party/dr_tulu2/eval_browsecomp.sh --model allenai/DR-Tulu2-4B --tag drtulu2
+bash third_party/dr_tulu2/eval_browsecomp.sh --model allenai/DR-Tulu2-4B --tag parallel-fast
 ```
 
-The run writes `out__eval=browsecomp__drtulu2/model=<model>/`, with the trajectories, every search and page
-read with its price, the judge's verdicts, and `summary.json`.
+The run writes `out__eval=browsecomp__parallel-fast/model=allenai--DR-Tulu2-4B__harness=dr-tulu2/`, with the
+trajectories, every search and page read with its price, the judge's verdicts, and `summary.json`. Our own
+eval's runs with the same tag sit beside it in `out__eval=browsecomp__parallel-fast/`, so the models compare
+side by side.

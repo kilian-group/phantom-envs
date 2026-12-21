@@ -31,7 +31,7 @@ SynthSM and FRAMES. Average F1 over the six:
 | **pi + bash + search over MCP** | | |
 | Qwen3.5-9B | 56 | |
 | [Qwen3.5-9B + PhantomEnvs](train_pi_search_qwen35-9b.sh) | 65 | 9 h on 8xH100 |
-| **pi + bash** ([visualization](../assets/terminal-agent.gif)) | | |
+| **pi + bash** | | |
 | Qwen3.5-9B | 46 | |
 | [Qwen3.5-9B + PhantomEnvs](train_pi_qwen35-9b.sh) | 62 | 15 h on 8xH100 |
 | Qwen4-Max | 69 | |

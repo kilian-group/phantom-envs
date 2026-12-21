@@ -15,7 +15,7 @@ fully verifiable. Agents trained in these fictional worlds transfer to real-worl
 </p>
 
 <p align="center">
-  <img src="assets/search-agent.gif" alt="Qwen3.5-2B, trained with RL in PhantomEnvironments, answers a question in the pi harness with bash and a search tool" width="100%"/>
+  <img src="assets/search-agent.gif" alt="Phantom-4B, Qwen3.5-4B trained with RL in PhantomEnvironments, answers a PhantomWiki question in the pi harness with bash and a search tool" width="100%"/>
 </p>
 
 Each environment is a fictional universe of people. The generator writes one article per person and

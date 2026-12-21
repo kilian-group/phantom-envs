@@ -11,13 +11,13 @@
 #   --concurrency <n>    episodes at once (default: 16 per GPU, as DR Tulu 2's eval runs)
 #   --search_mode <m>    Parallel's search mode: turbo, fast, basic or advanced (default: fast)
 #   --port <port>        vLLM's port; the search service takes the next one (default: 18300)
-#   --name <name>        the model's folder name (default: a slug of the model)
+#   --name <name>        the model's folder name (default: a slug of the model, then __harness=dr-tulu2)
 #
 # Outputs, in a folder per model, so that several models can share a tag:
-#   out__eval=browsecomp__<tag>/model=<model>/run/              DR Tulu 2's trajectories
-#   out__eval=browsecomp__<tag>/model=<model>/web_usage.jsonl   each search and page read: its pages and price
-#   out__eval=browsecomp__<tag>/model=<model>/judged.jsonl      the judge's verdict on each episode
-#   out__eval=browsecomp__<tag>/model=<model>/summary.json      accuracy, calls and cost per question
+#   out__eval=browsecomp__<tag>/model=<model>__harness=dr-tulu2/run/              DR Tulu 2's trajectories
+#   out__eval=browsecomp__<tag>/model=<model>__harness=dr-tulu2/web_usage.jsonl   each search and page read
+#   out__eval=browsecomp__<tag>/model=<model>__harness=dr-tulu2/judged.jsonl      the judge's verdicts
+#   out__eval=browsecomp__<tag>/model=<model>__harness=dr-tulu2/summary.json      accuracy, calls and cost
 #
 # Needs DR Tulu 2's client and services envs (README.md beside this script) as DRTULU2_CLIENT_PYTHON and
 # DRTULU2_SERVICES_PYTHON in .env, data/browsecomp (scripts/benchmarks/browsecomp/prepare.py), and
@@ -60,7 +60,7 @@ mkdir -p logs
 IFS=, read -r -a gpus <<< "${CUDA_VISIBLE_DEVICES:-$(nvidia-smi --query-gpu=index --format=csv,noheader | paste -sd,)}"
 
 run_name=browsecomp__$tag
-model_slug=${name:-$(uv run --no-sync python -c "from phantom_envs.runs import compact_model_slug; import sys; print(compact_model_slug(sys.argv[1]))" "$model")}
+model_slug=${name:-$(uv run --no-sync python -c "from phantom_envs.runs import compact_model_slug; import sys; print(compact_model_slug(sys.argv[1]))" "$model")__harness=dr-tulu2}
 model_dir=$(pwd)/out__eval=$run_name/model=$model_slug
 [ ! -e "$model_dir/run" ] || { echo "$model_dir/run exists: remove it or choose another tag" >&2; exit 1; }
 mkdir -p "$model_dir"

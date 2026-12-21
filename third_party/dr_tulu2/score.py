@@ -9,7 +9,7 @@ last turn, if that turn ended the episode cleanly. Writes into the model's folde
   question from the run's usage log. Run this again after judging to add the accuracy.
 
 Usage, in DR Tulu 2's client env:
-    python third_party/dr_tulu2/score.py --model_dir out__eval=browsecomp__<tag>/model=<model>
+    python third_party/dr_tulu2/score.py --model_dir out__eval=browsecomp__<tag>/model=<model>__harness=dr-tulu2
 """
 
 import argparse
