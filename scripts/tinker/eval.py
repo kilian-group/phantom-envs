@@ -103,6 +103,7 @@ def tinker_row(task: Task, trajectory: Trajectory, tokenizer: Tokenizer) -> dict
         stop_reason=trajectory.stop_reason or "unknown",
         num_turns=int(metrics.get("num_turns", len(trajectory.transitions))),
         num_commands=int(metrics.get("num_commands", 0)),
+        search_queries=json.loads(last.logs.get("search_queries", "[]")),
     )
     first_prompt = trajectory.transitions[0].ob.to_ints()
     # The last prompt holds every earlier turn and tool output; the last turn follows it

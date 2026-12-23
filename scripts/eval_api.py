@@ -51,7 +51,7 @@ from phantom_envs.tasks import load_tasks
 from phantom_envs.terminal.agent import AgentSetup
 from phantom_envs.terminal.bridge import BridgedEpisode
 from phantom_envs.terminal.evals import EpisodeDump, aggregate, episode_row
-from phantom_envs.terminal.harness import SCORED_STOP_REASONS, is_mcp_tool
+from phantom_envs.terminal.harness import SCORED_STOP_REASONS, search_queries
 from phantom_envs.terminal.task import TOOLSETS, verify
 
 # Statuses worth retrying: rate limits, timeouts and server errors
@@ -198,9 +198,8 @@ async def run_episode(
     scores = verify(answer, task.answers, task.data_source) if scored else dict.fromkeys(METRICS, 0.0)
     turns = [m for m in messages if m["role"] == "assistant"]
     calls = [call["function"]["name"] for m in turns for call in m.get("tool_calls") or []]
-    row = episode_row(task, answer, scores, stop_reason, len(turns), len(calls))
-    searches = sum(is_mcp_tool(name) for name in calls)
-    return row | {"num_searches": searches, "usage": usage, "messages": messages}
+    row = episode_row(task, answer, scores, stop_reason, len(turns), len(calls), search_queries(messages))
+    return row | {"usage": usage, "messages": messages}
 
 
 async def main(args: argparse.Namespace) -> None:
@@ -213,6 +212,7 @@ async def main(args: argparse.Namespace) -> None:
         tools=args.tools,
         mcp_socket=args.mcp_socket,
         max_turns=args.max_turns,
+        announce_turn_budget=args.announce_turn_budget,
         command_timeout=args.command_timeout,
         memory_gib=args.memory_gib,
     )
@@ -290,10 +290,15 @@ if __name__ == "__main__":
         default="default",
         help="OpenRouter's reasoning switch (default sends nothing: the provider decides)",
     )
-    # Budgets of the SkyRL terminal evals (eval.yaml, envs/shellsim.yaml, base.yaml)
-    parser.add_argument("--max_turns", type=int, default=20, help="Most turns the agent takes")
-    parser.add_argument("--max_tokens", type=int, default=2048, help="Tokens per turn, reasoning included")
-    parser.add_argument("--max_input_length", type=int, default=32768, help="Longest prompt that is scored")
+    # Budgets of the SkyRL evals (eval.yaml): a 248K-token prompt and an 8K-token turn fill a 256K context
+    parser.add_argument("--max_turns", type=int, default=50, help="Most turns the agent takes")
+    parser.add_argument(
+        "--announce_turn_budget",
+        action="store_true",
+        help="State the turn budget in the task, and tell the agent when its last turn has come",
+    )
+    parser.add_argument("--max_tokens", type=int, default=8192, help="Tokens per turn, reasoning included")
+    parser.add_argument("--max_input_length", type=int, default=253952, help="Longest prompt that is scored")
     parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature")
     parser.add_argument("--command_timeout", type=float, default=60.0, help="Seconds a command may run")
     parser.add_argument("--memory_gib", type=int, default=4, help="Address-space limit of each command")

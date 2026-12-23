@@ -17,10 +17,12 @@ authors = [
     {name = "Kilian Q. Weinberger", email = "kqw4@cornell.edu"},
 ]
 readme = "README.md"
+license = "Apache-2.0"
+# The generator extends PhantomWiki, which has an MIT license
+license-files = ["LICENSE", "src/phantom_envs/generator/LICENSE.phantom-wiki"]
 requires-python = "==3.12.*"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
 

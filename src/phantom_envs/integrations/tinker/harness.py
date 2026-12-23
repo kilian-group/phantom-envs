@@ -22,6 +22,7 @@ Gotchas:
   leaves the harness waiting; `HarnessMessageEnv.close` stops it.
 """
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -39,7 +40,7 @@ from tinker_cookbook.third_party.openai_compat import (
 from phantom_envs._types import Task
 from phantom_envs.terminal.agent import AgentSetup
 from phantom_envs.terminal.bridge import BridgedEpisode
-from phantom_envs.terminal.harness import SCORED_STOP_REASONS
+from phantom_envs.terminal.harness import SCORED_STOP_REASONS, search_queries
 from phantom_envs.terminal.task import BASH, has_answer, verify
 
 # Roles whose messages are instructions rather than turns of the conversation
@@ -72,6 +73,10 @@ class TerminalEnvConfig:
         default=None, doc="Replaces the harness's own system prompt; None keeps it."
     )
     max_turns: int = chz.field(default=20, doc="Maximum number of agent turns per episode.")
+    announce_turn_budget: bool = chz.field(
+        default=False,
+        doc="State the turn budget in the task, and tell the agent when its last turn has come (AgentSetup).",
+    )
     reward_metric: str = chz.field(default="f1", doc="Reward metric: em, subem or f1.")
     command_timeout: float = chz.field(default=60.0, doc="Wall-clock limit per command, in seconds.")
     episode_timeout: float = chz.field(default=1800.0, doc="Wall-clock limit per episode, in seconds.")
@@ -107,6 +112,7 @@ def agent_setup(env: TerminalEnvConfig, corpus_path: str) -> AgentSetup:
         tools=env.tools,
         mcp_socket=env.mcp_socket,
         max_turns=env.max_turns,
+        announce_turn_budget=env.announce_turn_budget,
         command_timeout=env.command_timeout,
         max_output_chars=env.max_output_chars,
         episode_timeout=env.episode_timeout,
@@ -239,7 +245,14 @@ class HarnessMessageEnv(MessageEnv):
             episode_done=True,
             next_messages=self.history,
             metrics=metrics,
-            logs={"answer": answer or "", "harness_error": run.error or ""},
+            # A log value is text, so the queries go in as JSON (scripts/tinker/eval.py reads them back)
+            logs={
+                "answer": answer or "",
+                "harness_error": run.error or "",
+                "search_queries": json.dumps(
+                    search_queries(tinker_messages_to_openai(self.history)["messages"])
+                ),
+            },
         )
 
     async def close(self) -> None:

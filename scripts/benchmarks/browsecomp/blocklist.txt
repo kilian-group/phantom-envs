@@ -1,0 +1,6 @@
+# Filter out search results from these websites.
+# DR Tulu 2 has the first two in their blocklist, we add the later ones.
+huggingface.co
+hf.co
+hf-mirror.com
+r.jina.ai

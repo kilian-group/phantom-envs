@@ -25,6 +25,7 @@ API:
 
 import argparse
 import asyncio
+import json
 import logging
 import socket
 from dataclasses import asdict, dataclass, field
@@ -50,7 +51,14 @@ from phantom_envs.retriever.search_tool import (
     TOOL_NAME,
     format_results,
 )
-from phantom_envs.retriever.serving import RetrieverServerConfig, bind_port, parse_args, snippet_cutter
+from phantom_envs.retriever.serving import (
+    RetrieverServerConfig,
+    bind_port,
+    parse_args,
+    read_entries,
+    read_questions,
+    snippet_cutter,
+)
 from phantom_envs.retriever.snippets import SnippetCutter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -71,6 +79,13 @@ class McpServerConfig(RetrieverServerConfig):
         default=10_000,
         metadata={"description": "Most queries whose results are kept: episodes often repeat a query."},
     )
+    search_log: str | None = field(
+        default=None,
+        metadata={
+            "description": "If set, a JSONL file that gets one line per search: its query and the ids of "
+            "the documents it returned, e.g. to measure a run's evidence recall."
+        },
+    )
     max_batch_size: int = field(
         default=64,
         metadata={
@@ -86,6 +101,7 @@ def create_server(
     cutter: SnippetCutter | None = None,
     cache_size: int = 10_000,
     max_batch_size: int = 64,
+    search_log: str | Path | None = None,
 ) -> MCPServer:
     """Build the MCP server over a loaded retriever.
 
@@ -96,6 +112,8 @@ def create_server(
         cutter: Cuts each returned document to a snippet; None returns full documents.
         cache_size: Most queries whose results are kept.
         max_batch_size: Most concurrent searches answered by one retriever call (see batching.py).
+        search_log: If set, a JSONL file that gets one line per search the retriever answered: its query
+            and its documents' ids. A repeated query answered from the cache gets no line of its own.
 
     Returns:
         The server, with the search tool and a /health route.
@@ -113,9 +131,15 @@ def create_server(
                 result.document.contents = cutter.cut(result.document.contents)
         return format_results(results)
 
+    log_file = open(search_log, "a") if search_log else None  # noqa: SIM115 (open for the server's life)
+
     async def results_for(query: str) -> str:
-        """Search one query in the next batch, and format its documents off the event loop."""
+        """Search one query in the next batch, log it, and format its documents off the event loop."""
         results = await asyncio.wrap_future(batcher.submit(query))
+        if log_file is not None:
+            # Written on the event loop's thread, so lines never interleave
+            log_file.write(json.dumps({"query": query, "docids": [r.document.id for r in results]}) + "\n")
+            log_file.flush()
         return await asyncio.to_thread(cut_and_format, results)
 
     @server.tool(name=TOOL_NAME, description=TOOL_DESCRIPTION, structured_output=False)
@@ -182,9 +206,26 @@ def main(args: argparse.Namespace) -> None:
         sockets.append(bind_unix_socket(cfg.socket))
 
     cutter = snippet_cutter(cfg)
-    retriever = open_retriever(cfg.retriever, cfg.data_dir, faiss_gpu=cfg.faiss_gpu, device=cfg.device)
+    exclude_domains = read_entries(cfg.web_exclude_domains) if cfg.web_exclude_domains else ()
+    benchmark_questions = read_questions(cfg.web_benchmark_questions) if cfg.web_benchmark_questions else ()
+    retriever = open_retriever(
+        cfg.retriever,
+        cfg.data_dir,
+        faiss_gpu=cfg.faiss_gpu,
+        device=cfg.device,
+        web_mode=cfg.web_mode,
+        web_exclude_domains=exclude_domains,
+        web_benchmark_questions=benchmark_questions,
+        web_result_chars=cfg.web_result_chars,
+        usage_log=cfg.usage_log,
+    )
     server = create_server(
-        retriever, topk=cfg.topk, cutter=cutter, cache_size=cfg.cache_size, max_batch_size=cfg.max_batch_size
+        retriever,
+        topk=cfg.topk,
+        cutter=cutter,
+        cache_size=cfg.cache_size,
+        max_batch_size=cfg.max_batch_size,
+        search_log=cfg.search_log,
     )
     app = http_app(server)
 

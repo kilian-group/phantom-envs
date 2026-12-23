@@ -1,6 +1,8 @@
-# Paper eval setup for scripts/skyrl/eval.py, stacked last: base.yaml, then models/<model>.yaml, then
-# this file. One GPU per eval (no policy worker, so vLLM takes most of its memory), 20 turns and a
-# 32768-token input (vLLM's context is capped at the model's max_position_embeddings).
+# Eval setup for scripts/skyrl/eval.py, stacked last: base.yaml, then models/<model>.yaml, then this file.
+# One GPU per eval (no policy worker, so vLLM takes most of its memory), 50 turns, and a 248K-token input
+# that, with an 8K-token turn, fills Qwen3.5's 256K context. vLLM's context is capped at the model's
+# max_position_embeddings: for a model with a shorter context, lower max_input_length to fit it. The paper
+# evaluated with 20 turns and a 32768-token input (generator.max_turns=20 generator.max_input_length=32768).
 trainer:
   placement:
     policy_num_gpus_per_node: 1
@@ -10,5 +12,5 @@ trainer:
 generator:
   inference_engine:
     gpu_memory_utilization: 0.8
-  max_input_length: 32768
-  max_turns: 20
+  max_input_length: 253952
+  max_turns: 50

@@ -1,0 +1,51 @@
+# Qwen3.5-2B with thinking on, as a pi search agent: as Qwen3.5-2B.yaml, with the budgets that thinking
+# needs (8,192 tokens per turn, a 40K prompt, 50 turns)
+trainer:
+  policy:
+    model:
+      path: Qwen/Qwen3.5-2B
+    language_model_only: true
+    megatron_config:
+      # The most the model's 2 key-value heads allow
+      tensor_model_parallel_size: 2
+      pipeline_model_parallel_size: 1
+  ref:
+    language_model_only: true
+  train_batch_size: 128
+  policy_mini_batch_size: 128
+  # Packs short episodes into micro-batches of up to 12K tokens; a longer episode trains alone
+  max_tokens_per_microbatch: 12288
+  # Turn on gradient ckpt to avoid GPU OOM
+  gradient_checkpointing: true
+  eval_interval: 20
+  hf_save_interval: 20
+  ckpt_interval: 0
+  algorithm:
+    policy_loss_type: rollout_is
+    off_policy_correction:
+      tis_ratio_type: null
+
+generator:
+  inference_engine:
+    language_model_only: true
+    distributed_executor_backend: mp
+    num_engines: 8
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.8
+    engine_init_kwargs:
+      gdn_prefill_backend: triton
+  sampling_params:
+    max_generate_length: 8192
+  # 50 turns, and 48K context = 8K generate + 40K input
+  max_turns: 50
+  max_input_length: 40960
+  chat_template_kwargs:
+    enable_thinking: true
+
+environment:
+  skyrl_gym:
+    phantom_terminal:
+      chat_format_model: Qwen/Qwen3.5-2B
+      # State the turn budget in the task, and warn the agent at its last turn
+      announce_turn_budget: true
+      episode_timeout: 3600

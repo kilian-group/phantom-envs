@@ -65,6 +65,7 @@ from phantom_envs.terminal.harness import (
     ModelEndpoint,
     is_mcp_tool,
     run_harness,
+    search_queries,
 )
 from phantom_envs.terminal.task import has_answer, verify
 
@@ -140,6 +141,11 @@ class Episode:
     def searches(self) -> int:
         """Calls to an MCP server's tool (the search tool) on the episode's path."""
         return sum(is_mcp_tool(name) for name in self.tool_calls)
+
+    @property
+    def queries(self) -> list[str]:
+        """The query of each search on the episode's path, in order."""
+        return search_queries(self.sample.messages) if self.sample is not None else []
 
     @property
     def tool_calls(self) -> list[str]:
@@ -290,6 +296,7 @@ class HarnessGenerator(GeneratorInterface):
             tools=terminal_cfg.tools,
             mcp_socket=terminal_cfg.mcp_socket,
             max_turns=cfg.generator.max_turns,
+            announce_turn_budget=terminal_cfg.announce_turn_budget,
             command_timeout=terminal_cfg.timeout,
             max_output_chars=terminal_cfg.max_output_chars,
             episode_timeout=terminal_cfg.episode_timeout,
@@ -366,6 +373,7 @@ class HarnessGenerator(GeneratorInterface):
             extra["num_turns"] = episode.turns
             extra["stop_reason"] = episode.stop_reason
             extra["num_searches"] = episode.searches
+            extra["search_queries"] = episode.queries
             extra["answer"] = episode.answer
         return to_generator_output(
             list(episodes), input_batch["env_classes"], self.cfg.generator.apply_overlong_filtering

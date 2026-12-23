@@ -24,13 +24,16 @@ To add a harness, subclass `Harness` and put its program in the sandbox image.
 """
 
 import asyncio
+import contextlib
+import json
 import shlex
 import shutil
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from phantom_envs.terminal import relay
@@ -57,6 +60,32 @@ def mcp_tool_name(server: str, tool: str) -> str:
 def is_mcp_tool(name: str) -> bool:
     """Whether a tool name is an MCP server's tool, as `mcp_tool_name` names them."""
     return name.startswith(MCP_TOOL_PREFIX)
+
+
+def search_queries(messages: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Return the query of each call to an MCP server's tool (the search tool), in order.
+
+    Args:
+        messages: The conversation as OpenAI chat messages, with the assistant's tool_calls.
+
+    Returns:
+        One query per search call; an empty string for a call whose arguments don't parse, so the list
+        is as long as the episode's count of searches.
+    """
+    queries = []
+    for message in messages:
+        for call in message.get("tool_calls") or []:
+            function = call.get("function") or {}
+            if not is_mcp_tool(function.get("name", "")):
+                continue
+            arguments = function.get("arguments") or {}
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except ValueError:
+                    arguments = {}
+            queries.append(str(arguments.get("query", "")).strip() if isinstance(arguments, dict) else "")
+    return queries
 
 
 @dataclass
@@ -207,13 +236,32 @@ async def run_harness(
     Raises:
         ValueError: If the endpoint is not plain HTTP, which is all the relay carries.
     """
-    url = urlsplit(endpoint.base_url)
-    if url.scheme != "http":
-        raise ValueError(f"The relay carries plain HTTP only, not {endpoint.base_url!r}")
-    endpoint_url = f"http://127.0.0.1:{ENDPOINT_PORT}{url.path}"
-    socket_path = Path(sandbox.shared_dir) / ENDPOINT_SOCKET
-    async with relay.serve_socket(socket_path, url.hostname, url.port or 80):
+    async with relay_endpoint(sandbox, endpoint) as endpoint_url:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             executor, harness.run, sandbox, instruction, endpoint_url, endpoint, tuple(mcp_servers)
         )
+
+
+@contextlib.asynccontextmanager
+async def relay_endpoint(sandbox: BwrapSandbox, endpoint: ModelEndpoint) -> AsyncIterator[str]:
+    """Relay the model endpoint into the sandbox while the context is open.
+
+    The harness reaches it at a local port inside the sandbox, which `relay_command` relays on to a
+    socket in the shared dir; this relays that socket on to the endpoint.
+
+    Args:
+        sandbox: The sandbox.
+        endpoint: The model endpoint, reachable from this process.
+
+    Yields:
+        The endpoint's base URL as the sandbox reaches it.
+
+    Raises:
+        ValueError: If the endpoint is not plain HTTP, which is all the relay carries.
+    """
+    url = urlsplit(endpoint.base_url)
+    if url.scheme != "http":
+        raise ValueError(f"The relay carries plain HTTP only, not {endpoint.base_url!r}")
+    async with relay.serve_socket(Path(sandbox.shared_dir) / ENDPOINT_SOCKET, url.hostname, url.port or 80):
+        yield f"http://127.0.0.1:{ENDPOINT_PORT}{url.path}"

@@ -77,6 +77,7 @@ def test_eval_writes_scored_rows_and_resumes(data_dir, tmp_path, monkeypatch, ca
             rootfs=os.environ["SANDBOX_ROOTFS"], reasoning="default", max_turns=20, max_tokens=2048,
             max_input_length=32768, temperature=1.0, command_timeout=60.0, memory_gib=4, concurrency=2,
             requests_per_minute=6000, request_timeout=60.0, max_retries=1, limit=None, tools="bash", mcp_socket="",
+            announce_turn_budget=False,
         )  # fmt: skip
         try:
             await eval_api.main(args)
@@ -86,10 +87,10 @@ def test_eval_writes_scored_rows_and_resumes(data_dir, tmp_path, monkeypatch, ca
 
     asyncio.run(evaluate())
     rows = [json.loads(line) for line in (out_dir / "model=test--model" / "pw.jsonl").open()]
-    assert sorted(row["id"] for row in rows) == ["t0", "t1"]
-    row = rows[0]
-    assert (row["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "stop")
-    assert (row["num_turns"], row["num_commands"]) == (3, 2)
+    assert sorted(row["env_extras"]["metadata"]["id"] for row in rows) == ["t0", "t1"]
+    row, extras = rows[0], rows[0]["env_extras"]
+    assert (extras["answer"], row["score"]["f1"], row["stop_reason"]) == ("Bea Lee\n", 1.0, "stop")
+    assert (extras["num_turns"], extras["num_commands"], extras["search_queries"]) == (3, 2, [])
     assert row["usage"]["prompt_tokens"] == 300 and row["usage"]["cached_tokens"] == 120
     # The tool result the API saw is what pi's sandbox printed
     assert "The mother of Ann Lee is Bea Lee." in str(row["messages"])

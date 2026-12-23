@@ -5,6 +5,7 @@ env) and mcp_server.py (the Model Context Protocol, for the terminal agent's sea
 """
 
 import argparse
+import json
 import socket
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Self
 
 from omegaconf import OmegaConf
 
-from phantom_envs.retriever.base import RETRIEVERS
+from phantom_envs.retriever.base import RETRIEVERS, WEB_PARALLEL
 from phantom_envs.retriever.encoders import ENCODERS, get_encoder
 from phantom_envs.retriever.snippets import SnippetCutter
 
@@ -52,6 +53,37 @@ class RetrieverServerConfig:
             "dense encoder's; bm25 has none, so it needs this with snippet_max_tokens."
         },
     )
+    web_mode: str = field(
+        default="fast",
+        metadata={
+            "description": "web_parallel only: Parallel's search mode: turbo, fast, basic or advanced."
+        },
+    )
+    web_exclude_domains: str | None = field(
+        default=None,
+        metadata={
+            "description": "web_parallel only: a file of hosts whose pages no search returns, one per line; "
+            "a line's text from # on is a comment."
+        },
+    )
+    web_benchmark_questions: str | None = field(
+        default=None,
+        metadata={
+            "description": "web_parallel only: the benchmark's tasks, as JSONL with a question per line; a page "
+            "that quotes 13 words in a row of one of the questions is filtered out."
+        },
+    )
+    web_result_chars: int = field(
+        default=13000,
+        metadata={
+            "description": "web_parallel only: characters of excerpts a search asks for, over all of its "
+            "pages. With snippet_max_tokens, the cut to tokens is what ends a page."
+        },
+    )
+    usage_log: str | None = field(
+        default=None,
+        metadata={"description": "web_parallel only: a JSONL file with one line per search, with its price."},
+    )
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> Self:
@@ -79,9 +111,41 @@ def parse_args(description: str) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--retriever", required=True, choices=list(RETRIEVERS), help="Retriever to serve.")
-    parser.add_argument("--data_dir", required=True, help="Dir with corpus.jsonl and the retriever's index.")
+    parser.add_argument(
+        "--data_dir",
+        default="",
+        help="Dir with corpus.jsonl and the retriever's index; web_parallel needs none.",
+    )
     args, args.overrides = parser.parse_known_args()
+    if not args.data_dir and args.retriever != WEB_PARALLEL:
+        parser.error(f"--retriever {args.retriever} needs --data_dir")
     return args
+
+
+def read_entries(path: str | Path) -> list[str]:
+    """Read a file of entries, one per line; a line's text from # on is a comment.
+
+    Args:
+        path: The file.
+
+    Returns:
+        The entries, without comments, blank lines or surrounding whitespace.
+    """
+    lines = (line.split("#", 1)[0].strip() for line in Path(path).read_text().splitlines())
+    return [line for line in lines if line]
+
+
+def read_questions(path: str | Path) -> list[str]:
+    """Read the questions of a tasks file: JSONL with a "question" per line.
+
+    Args:
+        path: The file.
+
+    Returns:
+        The questions, in the file's order.
+    """
+    with open(path) as file:
+        return [json.loads(line)["question"] for line in file if line.strip()]
 
 
 def snippet_cutter(cfg: RetrieverServerConfig) -> SnippetCutter | None:

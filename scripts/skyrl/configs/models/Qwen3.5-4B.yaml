@@ -1,0 +1,38 @@
+# Qwen3.5-4B: as Qwen3.5-9B.yaml, for the smaller model
+trainer:
+  policy:
+    model:
+      path: Qwen/Qwen3.5-4B
+    language_model_only: true
+    megatron_config:
+      # The logits over the 248K-token vocabulary, not the weights, fill most of a micro-batch's memory,
+      # so the 4B needs the 9B's tensor parallelism
+      tensor_model_parallel_size: 4
+      pipeline_model_parallel_size: 1
+  ref:
+    language_model_only: true
+  # Micro-batches by token budget, not by sequence count
+  max_tokens_per_microbatch: 16384
+  gradient_checkpointing: false
+  algorithm:
+    policy_loss_type: rollout_is
+    off_policy_correction:
+      tis_ratio_type: null
+
+generator:
+  inference_engine:
+    language_model_only: true
+    distributed_executor_backend: mp
+    num_engines: 8
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.8
+    engine_init_kwargs:
+      gdn_prefill_backend: triton
+  chat_template_kwargs:
+    enable_thinking: false
+
+environment:
+  skyrl_gym:
+    phantom_terminal:
+      # For harness runs (harness: pi) on a checkpoint dir: the base model names the chat format
+      chat_format_model: Qwen/Qwen3.5-4B

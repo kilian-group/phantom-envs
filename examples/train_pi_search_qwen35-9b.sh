@@ -84,10 +84,12 @@ fi
 # searching with Qwen3-Embedding-4B
 for d in $BENCHMARKS; do
     for model in $MODEL "$CKPT"; do
+        # The paper's eval budget of 20 turns and a 32K-token input (eval.yaml's defaults: 50 and 248K)
         CUDA_VISIBLE_DEVICES=$GPUS bash scripts/skyrl/launch_skyrl.sh eval terminal data/$d \
             --search=qwen3-4b \
             --config $CONFIG \
             trainer.policy.model.path=$model \
+            generator.max_turns=20 generator.max_input_length=32768 \
             --out_dir=out__eval=${d}__pi_search
     done
     uv run python scripts/score_trajectories.py --eval_dir out__eval=${d}__pi_search --data_source $d

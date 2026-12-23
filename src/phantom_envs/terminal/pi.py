@@ -59,6 +59,12 @@ class PiHarness(Harness):
         metadata={"description": "pi's own tools the agent gets: bash, read, write, edit."},
     )
     max_turns: int = field(default=20, metadata={"description": "Most turns the agent takes."})
+    last_turn_warning: str = field(
+        default="",
+        metadata={
+            "description": "Text added to the tool results that open the agent's last turn; empty: none."
+        },
+    )
     command_timeout: float = field(default=60.0, metadata={"description": "Seconds a command may run."})
     max_output_chars: int = field(
         default=8000, metadata={"description": "Tool outputs are cut to this many characters."}
@@ -161,6 +167,39 @@ class PiHarness(Harness):
         Returns:
             The command: copy pi's config where pi can write, then run pi with its environment.
         """
+        env, args = self.launch(model, mcp_servers)
+        args = [args[0], "--print", "--mode", "json", *args[1:]]
+        return f"cp -r {SHARED_DIR}/{CONFIG_DIR} {STATE_DIR} && {env_prefix(env)} {shlex.join([*args, instruction])}"
+
+    def interactive_command(
+        self, model: str, mcp_servers: Sequence[McpServer] = (), instruction: str = ""
+    ) -> str:
+        """Return the bash command that opens pi's own interface, for a person to ask questions in.
+
+        Each question gets the episode's budgets, as a task does.
+
+        Args:
+            model: The model name pi requests.
+            mcp_servers: MCP servers whose tools the agent gets.
+            instruction: The task text each typed question goes into, at `{question}`; empty: none.
+
+        Returns:
+            The command: copy pi's config where pi can write, then open pi with its environment.
+        """
+        env, args = self.launch(model, mcp_servers)
+        env["PHANTOM_INSTRUCTION"] = instruction
+        return f"cp -r {SHARED_DIR}/{CONFIG_DIR} {STATE_DIR} && {env_prefix(env)} {shlex.join(args)}"
+
+    def launch(self, model: str, mcp_servers: Sequence[McpServer] = ()) -> tuple[dict[str, str], list[str]]:
+        """Return pi's environment and its command line, without a prompt or an output mode.
+
+        Args:
+            model: The model name pi requests.
+            mcp_servers: MCP servers whose tools the agent gets.
+
+        Returns:
+            The environment variables, and the command line.
+        """
         config_dir = f"{SHARED_DIR}/{CONFIG_DIR}"
         # pi declares an MCP tool only if it is named here
         mcp_tools = [name for server in mcp_servers for name in server.tool_names]
@@ -171,13 +210,14 @@ class PiHarness(Harness):
             "PI_SKIP_VERSION_CHECK": "1",
             "PI_TELEMETRY": "0",
             "PHANTOM_MAX_TURNS": str(self.max_turns),
+            "PHANTOM_LAST_TURN_WARNING": self.last_turn_warning,
             "PHANTOM_COMMAND_TIMEOUT": f"{self.command_timeout:g}",
             "PHANTOM_MAX_OUTPUT_CHARS": str(self.max_output_chars),
             # An MCP server that is slow to connect must fail the episode, not leave it without tools
             "PHANTOM_REQUIRED_TOOLS": ",".join(mcp_tools),
         }
         args = [
-            "pi", "--print", "--mode", "json", "--no-session",
+            "pi", "--no-session",
             "--provider", PROVIDER, "--model", model, "--tools", ",".join([*self.tools, *mcp_tools]),
             # Only what this module configures: nothing from the image or the working dir
             "--no-context-files", "--no-skills", "--no-prompt-templates", "--no-extensions",
@@ -188,7 +228,7 @@ class PiHarness(Harness):
             args += ["--extension", "builtin:mcp"]
         if self.system_prompt is not None:
             args += ["--system-prompt", self.system_prompt]
-        return f"cp -r {config_dir} {STATE_DIR} && {env_prefix(env)} {shlex.join([*args, instruction])}"
+        return env, args
 
 
 def parse_events(output: str) -> HarnessRun:

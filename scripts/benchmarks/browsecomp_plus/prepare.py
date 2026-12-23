@@ -2,20 +2,22 @@
 """Prepare the BrowseComp-Plus evaluation set.
 
 Downloads the BrowseComp-Plus questions (encrypted) and corpus from HuggingFace,
-decrypts the questions, and writes ``tasks/validation.jsonl`` + ``corpus.jsonl`` into
-``--data_dir``, following the same layout as ``scripts/benchmarks/multihop.py``.
+decrypts the questions, and writes `tasks/validation.jsonl` + `corpus.jsonl` into
+`--data_dir`, following the same layout as `scripts/benchmarks/multihop.py`.
 
 The corpus is the official, fixed universe of 100,195 full web pages (no chunking).
 Following the official protocol, the index embeds each full page (first 4096 tokens)
 and the retrieval server truncates each hit to its first 512 tokens at serve time
-(``retriever.snippet_max_tokens=512`` in ``scripts/skyrl/launch_skyrl.sh``).
+(`retriever.snippet_max_tokens=512` in `eval.sh` beside this script). The benchmark's own
+Qwen3-Embedding-8B index is imported with `import_index.py`.
 
 Usage:
-    uv run python scripts/benchmarks/browsecomp_plus.py --data_dir data/browsecomp-plus-c512
+    uv run python scripts/benchmarks/browsecomp_plus/prepare.py --data_dir data/browsecomp-plus
+    uv run python scripts/skyrl/prepare_data.py --data_dir data/browsecomp-plus --env terminal
 
 Output (written into --data_dir):
     tasks/validation.jsonl  — the 830 questions (eval-only, no train split)
-    corpus.jsonl            — one JSON object per line: {"id", "title", "contents"}; ``id`` is the
+    corpus.jsonl            — one JSON object per line: {"id", "title", "contents"}; `id` is the
                               official docid, so the tasks' gold/evidence docids match the corpus
 """
 
@@ -107,8 +109,8 @@ def load_raw_rows() -> list[dict]:
     """Download and decrypt the BrowseComp-Plus questions.
 
     Returns:
-        List of decrypted question dicts with keys ``query_id``, ``query``, ``answer``,
-        ``gold_docs``, ``evidence_docs``, ``negative_docs``.
+        List of decrypted question dicts with keys `query_id`, `query`, `answer`,
+        `gold_docs`, `evidence_docs`, `negative_docs`.
     """
     logger.info(f"Loading questions from HF repo {HF_REPO_ID} (split=test)")
     ds = datasets.load_dataset(HF_REPO_ID, split="test")
@@ -120,7 +122,7 @@ def load_raw_rows() -> list[dict]:
 def parse_title(text: str) -> str:
     """Extract the page title from a corpus document.
 
-    Most documents start with a YAML front-matter block (``---\\ntitle: ...``); otherwise
+    Most documents start with a YAML front-matter block (`---\\ntitle: ...`); otherwise
     the first line is the title. Mirrors the official BC+ search server's title parsing.
     """
     lines = text.split("\n")
@@ -130,9 +132,9 @@ def parse_title(text: str) -> str:
 
 
 def write_corpus(corpus_path: Path) -> None:
-    """Download the BrowseComp-Plus corpus and write it as ``{"id", "title", "contents"}`` JSONL.
+    """Download the BrowseComp-Plus corpus and write it as `{"id", "title", "contents"}` JSONL.
 
-    ``contents`` is the full raw document (front-matter included), matching what the
+    `contents` is the full raw document (front-matter included), matching what the
     official index embeds; snippet truncation happens in the retrieval server.
     """
     logger.info(f"Loading corpus from HF repo {HF_CORPUS_REPO_ID}")
@@ -151,8 +153,8 @@ def row_task(row: dict) -> Task:
     """Turn a decrypted question into a task.
 
     Args:
-        row: A decrypted question with ``query_id``, ``query``, ``answer``, ``gold_docs`` and
-            ``evidence_docs`` (lists of ``{"docid", ...}``).
+        row: A decrypted question with `query_id`, `query`, `answer`, `gold_docs` and
+            `evidence_docs` (lists of `{"docid", ...}`).
 
     Returns:
         The task; its metadata keeps the gold and evidence docids for evidence-recall analysis

@@ -65,9 +65,11 @@ fi
 # 3. Evaluate both models on every GPU (the model config runs 4 vLLM engines with tensor parallelism 2)
 for d in $BENCHMARKS; do
     for model in $MODEL "$CKPT"; do
+        # The paper's eval budget of 20 turns and a 32K-token input (eval.yaml's defaults: 50 and 248K)
         CUDA_VISIBLE_DEVICES=$GPUS bash scripts/skyrl/launch_skyrl.sh eval terminal data/$d \
             --config $CONFIG \
             trainer.policy.model.path=$model \
+            generator.max_turns=20 generator.max_input_length=32768 \
             --out_dir=out__eval=${d}__terminal
     done
     uv run python scripts/score_trajectories.py --eval_dir out__eval=${d}__terminal --data_source $d

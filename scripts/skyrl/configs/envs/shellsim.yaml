@@ -7,7 +7,7 @@
 # through the chat template. Prepare the data with `prepare_data.py --env terminal`.
 generator:
   use_conversation_multi_turn: true
-  # Training budget; eval.yaml (stacked last for evals) sets the paper's 20 turns and 32768 tokens
+  # Training budget; eval.yaml (stacked last for evals) sets its own turns and input length
   max_turns: 20
   max_input_length: 16384
   sampling_params:

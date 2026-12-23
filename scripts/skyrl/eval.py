@@ -1,19 +1,19 @@
 #!/usr/bin/env -S uv run python
 """Evaluate a model as a search agent with SkyRL, with no training and no policy worker.
 
-Runs SkyRL's stock ``EvalOnlyEntrypoint``: one pass of ``skyrl.train.evaluate.evaluate`` over
-``data.val_data``. vLLM loads the model straight from ``trainer.policy.model.path``, so any
-HuggingFace-format dir works: a base model or a ``<run>/exports/global_step_<N>/policy`` export.
+Runs SkyRL's stock `EvalOnlyEntrypoint`: one pass of `skyrl.train.evaluate.evaluate` over
+`data.val_data`. vLLM loads the model straight from `trainer.policy.model.path`, so any
+HuggingFace-format dir works: a base model or a `<run>/exports/global_step_<N>/policy` export.
 
-Stack ``scripts/skyrl/configs/eval.yaml`` last for the paper's eval setup: one GPU, 20 turns and a
-32768-token input. Without it the training defaults (two GPUs, 10 turns) apply, so the effective
+Stack `scripts/skyrl/configs/eval.yaml` last for the eval setup: one GPU, 50 turns and a 248K-token
+input. Without it the training defaults (two GPUs, 10 turns) apply, so the effective
 turns and input length are printed at startup. Trajectories are dumped under
 
     <out_dir>/model=<model_slug>/dumped_evals/eval_only/
 
-where an export path ``.../<run_name>/exports/global_step_<N>/policy`` collapses to the slug
-``<run_name>__step<N>``. Pass ``--name`` to choose the directory name instead. The tracker is
-always ``console`` (no W&B).
+where an export path `.../<run_name>/exports/global_step_<N>/policy` collapses to the slug
+`<run_name>__step<N>`. Pass `--name` to choose the directory name instead. The tracker is
+always `console` (no W&B).
 
 Usage (the model yaml carries the model family's sampling params):
     # Base model on a PhantomWiki universe
@@ -31,8 +31,8 @@ Usage (the model yaml carries the model family's sampling params):
         data.val_data=[data/hp500/validation.parquet]
 
 To evaluate a checkpoint without an HF export, run scripts/skyrl/train.py with
-``trainer.epochs=0 trainer.eval_before_train=true trainer.resume_mode=latest
-trainer.ckpt_interval=-1 trainer.hf_save_interval=-1`` instead.
+`trainer.epochs=0 trainer.eval_before_train=true trainer.resume_mode=latest
+trainer.ckpt_interval=-1 trainer.hf_save_interval=-1` instead.
 """
 
 import argparse
@@ -68,12 +68,12 @@ def main(args: argparse.Namespace) -> None:
     """Build the eval config and run one eval pass.
 
     Args:
-        args: Parsed CLI arguments: ``config``, ``out_dir``, ``name`` and the SkyRL ``overrides``.
+        args: Parsed CLI arguments: `config`, `out_dir`, `name` and the SkyRL `overrides`.
     """
     cfg, _, _ = load_config(args.config, args.overrides)
     print(
         f"[skyrl] Eval with max_turns={cfg.generator.max_turns}, "
-        f"max_input_length={cfg.generator.max_input_length} (eval.yaml sets the paper's 20 and 32768)"
+        f"max_input_length={cfg.generator.max_input_length} (eval.yaml sets 50 and 253952)"
     )
 
     resolve_model_path(cfg)
