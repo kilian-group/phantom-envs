@@ -9,8 +9,9 @@ returned. The two are joined on the query, which the server answers the same way
 
 Usage:
     uv run python scripts/benchmarks/browsecomp_plus/measure_recall.py \
-        --eval_dump out__eval=browsecomp-plus__<tag>/<model>/dumped_evals/eval_only/browsecomp_plus.jsonl \
-        --search_log logs/browsecomp-plus__<tag>.search.jsonl --out out__eval=browsecomp-plus__<tag>/recall.jsonl
+        --eval_dump out__eval=browsecomp-plus__<tag>/model=<model>/dumped_evals/eval_only/browsecomp_plus.jsonl \
+        --search_log logs/browsecomp-plus__<tag>.search.jsonl \
+        --out out__eval=browsecomp-plus__<tag>/model=<model>/recall.jsonl
 
 Output:
     <out>   one JSON line per episode: id, searches, evidence_recall, gold_recall
@@ -58,6 +59,7 @@ def main(args: argparse.Namespace) -> None:
     Path(args.out).write_text("".join(json.dumps(row) + "\n" for row in rows))
 
     def mean(key: str) -> float:
+        """A column's mean over the episodes that have it."""
         return round(statistics.fmean(row[key] for row in rows if row[key] is not None), 4)
 
     summary = {

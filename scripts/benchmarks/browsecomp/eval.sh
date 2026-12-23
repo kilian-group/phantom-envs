@@ -62,7 +62,8 @@ API_CONCURRENCY=16
 TINKER_CONCURRENCY=128
 USAGE="Usage: bash $SCRIPT_DIR/eval.sh (--model <model> --config <yaml>... | --api_model <OpenRouter model> \
 | --tinker_model <Tinker model> --config <yaml>...) \
---tag <run name> [--questions <n>] [--concurrency <n>] [--judge <model>] [--name <name>] [-- <arguments>...]"
+--tag <run name> [--questions <n>] [--concurrency <n>] [--search_mode <m>] [--judge <model>] [--name <name>] \
+[-- <arguments>...]"
 
 usage_error() {
     echo "$USAGE" >&2

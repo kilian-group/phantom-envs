@@ -8,7 +8,7 @@ a front matter with its title, URL and date, then its excerpts. The document's i
 
 A search asks for a number of characters of excerpts over all of its pages (max_chars_total), which
 Parallel shares out among them; the search server cuts each document to its first tokens after. The price
-depends on the search mode only: excerpt length does not change it.
+depends on the search mode and the number of pages, not on the excerpts' length.
 
 Pages of excluded hosts are filtered out, by Parallel and again here. So are two kinds of page that can only
 leak a benchmark's questions and answers: pages that mention "BrowseComp", and pages that quote one of the

@@ -40,7 +40,7 @@ INK, MUTED, AXIS, GRID = "#1f2329", "#6b7280", "#8a8f96", "#dcdee2"
 LINE, POINT = "#3a3d42", "#ec4647"
 
 
-def time_generation(size: int, seed: int, output_dir: Path, num_workers: int) -> dict:
+def time_generation(size: int, seed: int, output_dir: Path, num_workers: int) -> dict[str, float]:
     """Generate one environment with the pw preset and time it.
 
     Args:

@@ -125,6 +125,7 @@ def create_app() -> FastAPI:
         return f"quotes question {question}" if question is not None else None
 
     def search(query: str, num_results: int) -> dict[str, Any]:
+        """Search with Parallel, and answer as Serper does, without the pages that leak the benchmark."""
         body = {
             "objective": query,
             "search_queries": [query],
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
         return {"success": True, "mode": "query", "data": {"organic": results}}
 
     def read(url: str) -> dict[str, Any]:
+        """Read a page with Parallel's Extract API, and answer as Jina Reader does, unless the page leaks."""
         if on_excluded_host(url, domains):
             parallel.log({"mode": "read", "url": url, "dropped": "excluded host", "price": 0.0})
             return {"success": False, "mode": "url", "error": UNAVAILABLE}
@@ -187,6 +189,7 @@ def create_app() -> FastAPI:
 
     @app.post("/search")
     def handle(request: SearchRequest) -> dict[str, Any]:
+        """Answer one of the agent's searches or page reads; a call that fails comes back as failed."""
         started = time.monotonic()
         try:
             response = (
@@ -201,6 +204,7 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health() -> dict[str, Any]:
+        """Say that the service is up, with its search mode and the hosts it blocks."""
         return {"service": app.title, "mode": parallel.mode, "blocked_domains": domains}
 
     return app
