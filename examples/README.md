@@ -61,6 +61,32 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/skyrl/launch_skyrl.sh eval ter
 uv run python scripts/score_trajectories.py --eval_dir out__eval=hp500__pi_search --data_source hp500
 ```
 
+## Evaluating on BrowseComp-Plus
+
+[BrowseComp-Plus](https://huggingface.co/datasets/Tevatron/browsecomp-plus) asks BrowseComp's questions over a
+fixed corpus of web pages, so its evals need no web search. Download the benchmark and its own
+Qwen3-Embedding-8B index, and write its questions as parquets:
+
+```bash
+uv run python scripts/benchmarks/browsecomp_plus/prepare.py --data_dir data/browsecomp-plus
+uv run hf download Tevatron/browsecomp-plus-indexes --repo-type dataset --include "qwen3-embedding-8b/*" \
+    --local-dir data/browsecomp-plus/official
+uv run --with faiss-cpu==1.12.0 python scripts/benchmarks/browsecomp_plus/import_index.py \
+    --shards "data/browsecomp-plus/official/qwen3-embedding-8b/corpus.shard*.pkl" \
+    --data_dir data/browsecomp-plus
+uv run python scripts/skyrl/prepare_data.py --data_dir data/browsecomp-plus --env terminal
+```
+
+Then evaluate a checkpoint, or the base model with `--model Qwen/Qwen3.5-2B`. The LLM judge runs on
+OpenRouter: set `OPENROUTER_API_KEY` in `.env` first.
+
+```bash
+bash scripts/benchmarks/browsecomp_plus/eval.sh --model <run>/exports/global_step_120/policy \
+    --config scripts/skyrl/configs/models/Qwen3.5-2B-think.yaml --tag my-run
+```
+
+`eval.sh` prints how much of the questions' evidence the agent's searches found, and its accuracy.
+
 ## Search-R1 style training
 
 The agent answers in plain text, with no sandbox. It calls the search tool by writing a query between tags,
@@ -100,11 +126,6 @@ bash scripts/skyrl/launch_skyrl.sh eval qwen3-4b data/envs/pw \
     --out_dir=out__eval=pw
 uv run python scripts/score_trajectories.py --eval_dir out__eval=pw --data_source pw
 ```
-
-<p align="center">
-  <img src="../assets/f1-vs-training-steps.png" alt="F1 on real-world benchmarks over training on Hops" width="100%"/>
-  <br><em>F1 on real-world multi-hop benchmarks over training on Hops.</em>
-</p>
 
 [train_pw_qwen3-30b.sh](train_pw_qwen3-30b.sh) trains Qwen3-30B-A3B this way. Average F1 over the six
 benchmarks:
