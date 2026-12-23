@@ -1,11 +1,19 @@
 # Reproducing the paper
 
+The paper's experiments ran on the repo's [`paper`](https://github.com/kilian-group/phantom-envs/tree/paper)
+tag, with SkyRL's FSDP backend and the library versions of that time. Check it out first, and follow its copy
+of this guide:
+
+```bash
+git checkout paper
+```
+
 This guide rebuilds the datasets, training runs, evaluations, tables and figures of
 [PhantomEnvironments: Training LLM Agents in Fictional Worlds](https://arxiv.org/abs/2609.40221). It
 assumes the [installation](../README.md#installation) with the `skyrl` extra, SWI-Prolog, and a `.env`
 with your W&B settings and run directory. Run every command from the repo root.
 
-The paper's generators (and the `paper` tag below) run on SWI-Prolog. Install it on Ubuntu, or without
+The paper's generators run on SWI-Prolog. Install it on Ubuntu, or without
 root in a conda env of its own, which you activate while generating:
 
 ```bash
@@ -13,10 +21,6 @@ sudo add-apt-repository -y ppa:swi-prolog/stable && sudo apt-get install -y swi-
 # ...or
 conda create -n swipl -c conda-forge swi-prolog && conda activate swipl
 ```
-
-The paper's experiments trained with SkyRL's FSDP backend: for their library versions and experiments,
-use the repo's [`paper`](https://github.com/kilian-group/phantom-envs/tree/paper) tag
-(`git checkout paper`) and follow its copy of this guide.
 
 [`final_ckpts.yaml`](final_ckpts.yaml) lists the checkpoints behind the paper's results: for each model
 and training environment, the training run of each seed and the step we evaluate. Its paths point at our
