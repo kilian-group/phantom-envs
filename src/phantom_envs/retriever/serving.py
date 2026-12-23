@@ -13,7 +13,7 @@ from typing import Self
 
 from omegaconf import OmegaConf
 
-from phantom_envs.retriever.base import RETRIEVERS
+from phantom_envs.retriever.base import RETRIEVERS, WEB_PARALLEL
 from phantom_envs.retriever.encoders import ENCODERS, get_encoder
 from phantom_envs.retriever.snippets import SnippetCutter
 
@@ -111,8 +111,14 @@ def parse_args(description: str) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--retriever", required=True, choices=list(RETRIEVERS), help="Retriever to serve.")
-    parser.add_argument("--data_dir", required=True, help="Dir with corpus.jsonl and the retriever's index.")
+    parser.add_argument(
+        "--data_dir",
+        default="",
+        help="Dir with corpus.jsonl and the retriever's index; web_parallel needs none.",
+    )
     args, args.overrides = parser.parse_known_args()
+    if not args.data_dir and args.retriever != WEB_PARALLEL:
+        parser.error(f"--retriever {args.retriever} needs --data_dir")
     return args
 
 

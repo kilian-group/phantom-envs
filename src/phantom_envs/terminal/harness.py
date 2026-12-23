@@ -24,11 +24,12 @@ To add a harness, subclass `Harness` and put its program in the sandbox image.
 """
 
 import asyncio
+import contextlib
 import json
 import shlex
 import shutil
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -235,13 +236,32 @@ async def run_harness(
     Raises:
         ValueError: If the endpoint is not plain HTTP, which is all the relay carries.
     """
-    url = urlsplit(endpoint.base_url)
-    if url.scheme != "http":
-        raise ValueError(f"The relay carries plain HTTP only, not {endpoint.base_url!r}")
-    endpoint_url = f"http://127.0.0.1:{ENDPOINT_PORT}{url.path}"
-    socket_path = Path(sandbox.shared_dir) / ENDPOINT_SOCKET
-    async with relay.serve_socket(socket_path, url.hostname, url.port or 80):
+    async with relay_endpoint(sandbox, endpoint) as endpoint_url:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             executor, harness.run, sandbox, instruction, endpoint_url, endpoint, tuple(mcp_servers)
         )
+
+
+@contextlib.asynccontextmanager
+async def relay_endpoint(sandbox: BwrapSandbox, endpoint: ModelEndpoint) -> AsyncIterator[str]:
+    """Relay the model endpoint into the sandbox while the context is open.
+
+    The harness reaches it at a local port inside the sandbox, which `relay_command` relays on to a
+    socket in the shared dir; this relays that socket on to the endpoint.
+
+    Args:
+        sandbox: The sandbox.
+        endpoint: The model endpoint, reachable from this process.
+
+    Yields:
+        The endpoint's base URL as the sandbox reaches it.
+
+    Raises:
+        ValueError: If the endpoint is not plain HTTP, which is all the relay carries.
+    """
+    url = urlsplit(endpoint.base_url)
+    if url.scheme != "http":
+        raise ValueError(f"The relay carries plain HTTP only, not {endpoint.base_url!r}")
+    async with relay.serve_socket(Path(sandbox.shared_dir) / ENDPOINT_SOCKET, url.hostname, url.port or 80):
+        yield f"http://127.0.0.1:{ENDPOINT_PORT}{url.path}"

@@ -184,6 +184,8 @@ class BwrapSandbox(Sandbox):
                 argv += ["--symlink", os.readlink(entry.path), f"/{entry.name}"]
         for scratch_dir in (WORK_DIR, "/tmp", HOME_DIR):
             argv += ["--size", str(scratch_mib * 1024**2), "--tmpfs", scratch_dir]
+        # How this sandbox is made, before its command loop: attach() starts another like it
+        self.argv = list(argv)
 
         # bwrap reports the sandbox's first process on this pipe; close() stops the sandbox through it
         status_read, status_write = os.pipe()
@@ -265,6 +267,23 @@ class BwrapSandbox(Sandbox):
             output = os.pread(output_fd, size, 0).decode(errors="replace")
             timed_out = exit_code == KILLED and time.monotonic() - start >= timeout
             return output, exit_code, timed_out
+
+    def attach(self, command: str) -> int:
+        """Run a command in a fresh sandbox like this one, attached to this process's terminal.
+
+        For an interactive program, such as pi's own interface. The new sandbox sees the same files and
+        mounts, the shared dir included, but has its own `/app`, `/tmp` and home dir. It runs without
+        the per-process limits, like a harness (see `execute`), and in this process's session, so that
+        the program can use the terminal.
+
+        Args:
+            command: The bash command to run.
+
+        Returns:
+            The command's exit code.
+        """
+        argv = [arg for arg in self.argv if arg != "--new-session"]
+        return subprocess.run([*argv, "bash", "-c", command]).returncode
 
     def run(self, command: str) -> str:
         """Run one bash command in `/app`.

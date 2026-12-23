@@ -6,6 +6,7 @@
 //   PHANTOM_COMMAND_TIMEOUT   seconds a bash command may run
 //   PHANTOM_MAX_OUTPUT_CHARS  characters of a command's output that the model reads
 //   PHANTOM_REQUIRED_TOOLS    comma-separated tools the agent must have from its first turn on
+//   PHANTOM_INSTRUCTION       in an interactive session, the task text each typed question goes into, at {question}
 
 const limit = (name) => Number(process.env[name] || 0);
 
@@ -38,6 +39,14 @@ export default function (pi) {
   // reads them in the next turn, so the results of the next-to-last turn are the ones that open the last.
   let turns = 0;
   let warned = false;
+  // Each question starts its own budget, and in an interactive session goes into the task text
+  const instruction = process.env.PHANTOM_INSTRUCTION || "";
+  pi.on("input", (event) => {
+    turns = 0;
+    warned = false;
+    if (!instruction || event.source !== "interactive") return { action: "continue" };
+    return { action: "transform", text: instruction.replace("{question}", () => event.text) };
+  });
   pi.on("turn_end", (_event, ctx) => {
     turns += 1;
     if (maxTurns && turns >= maxTurns) ctx.abort();

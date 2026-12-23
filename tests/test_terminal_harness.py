@@ -75,6 +75,17 @@ def test_pi_command_carries_the_budgets():
     assert "--system-prompt 'Be brief.'" in PiHarness(system_prompt="Be brief.").command("q", "policy")
 
 
+def test_the_interactive_command_opens_pi_with_the_same_budgets_and_the_task_text():
+    harness = PiHarness(max_turns=7)
+    command = harness.interactive_command("policy", instruction="Answer this. Question: {question}")
+    assert "PHANTOM_MAX_TURNS=7" in command
+    assert "PHANTOM_INSTRUCTION='Answer this. Question: {question}'" in command
+    assert "--print" not in command and "--mode json" not in command
+    # Without the output mode and the prompt, the batch command opens pi the same way
+    batch = harness.command("q", "policy").replace("--print --mode json ", "").removesuffix(" q")
+    assert batch == command.replace(" PHANTOM_INSTRUCTION='Answer this. Question: {question}'", "")
+
+
 RETRIEVER = McpServer(name="retriever", socket_path="/host/retriever.sock", tools=("search",))
 
 
